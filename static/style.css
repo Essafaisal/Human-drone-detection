@@ -2,8 +2,8 @@
 =============================================================================
 AERO-RESCUE TACTICAL COMMAND - SEARCH & RESCUE UAV GROUND CONTROL STATION
 Module: static/style.css
-Aesthetic: High-Tech Tactical Aerospace HUD (Cyberpunk / Carbon Glassmorphism)
-Palettes: Carbon #0b0e14 | Neon Teal #00ffcc | Amber #ffaa00 | Crimson #ff3366
+Layout: Balanced 50/50 2-Column Grid (Left: Feeds | Right: Telemetry & Logs)
+Aesthetic: High-Tech Cyberpunk Aerospace HUD & Carbon Glassmorphism
 =============================================================================
 */
 
@@ -56,90 +56,90 @@ body {
         radial-gradient(circle at 100% 100%, rgba(255, 51, 102, 0.03) 0%, transparent 40%);
     color: var(--text-primary);
     font-family: var(--font-body);
-    min-height: 100vh;
+    height: 100vh;
     display: flex;
     flex-direction: column;
-    overflow-x: hidden;
+    overflow: hidden;
 }
 
 /* ==========================================================================
-   Header Navigation Bar (Aerospace Command Center)
+   Header Navigation Bar
    ========================================================================== */
 .top-header {
-    background: rgba(9, 13, 19, 0.9);
+    background: rgba(9, 13, 19, 0.92);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border-color);
-    padding: 10px 24px;
+    padding: 8px 20px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
     z-index: 100;
+    flex-shrink: 0;
 }
 
 .header-left {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
 }
 
 .logo-badge {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
 }
 
 .radar-dot {
-    width: 11px;
-    height: 11px;
+    width: 10px;
+    height: 10px;
     background-color: var(--neon-teal);
     border-radius: 50%;
-    box-shadow: 0 0 12px var(--neon-teal);
+    box-shadow: 0 0 10px var(--neon-teal);
     animation: radar-pulse 2s infinite ease-in-out;
 }
 
 @keyframes radar-pulse {
-    0%, 100% { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 4px var(--neon-teal)); }
-    50% { transform: scale(1.4); opacity: 0.5; filter: drop-shadow(0 0 10px var(--neon-teal)); }
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.4); opacity: 0.5; }
 }
 
 .logo-title {
     font-family: var(--font-heading);
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     font-weight: 800;
-    letter-spacing: 2px;
+    letter-spacing: 1.5px;
     color: var(--neon-teal);
     text-shadow: var(--neon-teal-glow);
     text-transform: uppercase;
 }
 
 .system-subtitle {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     color: var(--text-secondary);
-    letter-spacing: 1px;
+    letter-spacing: 0.8px;
     font-family: var(--font-mono);
 }
 
 .header-right {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
 }
 
 .status-chip {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    padding: 5px 12px;
+    padding: 4px 10px;
     border-radius: 4px;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     font-weight: 600;
     font-family: var(--font-mono);
     letter-spacing: 0.5px;
-    box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4);
 }
 
 .status-indicator-dot {
@@ -183,7 +183,7 @@ body {
 }
 
 .battery-icon {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
 }
 
 .fps-chip {
@@ -201,24 +201,55 @@ body {
 
 .clock-chip {
     font-family: var(--font-mono);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: 700;
     color: var(--text-primary);
-    padding: 5px 12px;
+    padding: 4px 10px;
     background: #000;
     border: 1px solid var(--border-color);
     border-radius: 4px;
 }
 
 /* ==========================================================================
-   Main Command Center Dashboard Layout
+   Main 50/50 2-Column Dashboard Grid Layout
    ========================================================================== */
-.dashboard-grid {
+.dashboard-grid-5050 {
     flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 12px 18px;
+    min-height: 0;
+    height: calc(100vh - 85px);
+}
+
+@media (max-width: 1100px) {
+    body {
+        overflow-y: auto;
+        height: auto;
+    }
+    .dashboard-grid-5050 {
+        grid-template-columns: 1fr;
+        height: auto;
+    }
+}
+
+.left-feeds-pane {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 16px 22px;
+    gap: 12px;
+    height: 100%;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.right-telemetry-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    overflow-y: auto;
+    padding-right: 4px;
 }
 
 .panel {
@@ -229,18 +260,14 @@ body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-    transition: border-color 0.3s;
-}
-
-.panel:hover {
-    border-color: var(--border-bright);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    flex-shrink: 0;
 }
 
 .panel-header {
-    background: rgba(16, 24, 36, 0.8);
+    background: rgba(16, 24, 36, 0.85);
     border-bottom: 1px solid var(--border-color);
-    padding: 10px 16px;
+    padding: 8px 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -249,35 +276,34 @@ body {
 .panel-title-group {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
 }
 
 .panel-icon {
-    font-size: 1.05rem;
+    font-size: 0.95rem;
 }
 
 .panel-header h2 {
     font-family: var(--font-heading);
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     font-weight: 800;
-    letter-spacing: 1px;
+    letter-spacing: 0.8px;
     text-transform: uppercase;
     color: var(--text-primary);
 }
 
 .panel-meta {
     display: flex;
-    gap: 8px;
+    gap: 6px;
 }
 
 .badge {
-    font-size: 0.68rem;
+    font-size: 0.65rem;
     font-weight: 700;
     font-family: var(--font-mono);
-    padding: 3px 8px;
+    padding: 2px 7px;
     border-radius: 3px;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
 }
 
 .badge-accent {
@@ -324,20 +350,8 @@ body {
 }
 
 /* ==========================================================================
-   SECTION 1: Dual Video Feeds (Side-by-Side Split View)
+   LEFT COLUMN: Visual Feeds (Optical & Thermal Containers)
    ========================================================================== */
-.viewport-section {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-}
-
-@media (max-width: 1100px) {
-    .viewport-section {
-        grid-template-columns: 1fr;
-    }
-}
-
 .video-container {
     position: relative;
     width: 100%;
@@ -345,8 +359,16 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 10;
     overflow: hidden;
+}
+
+.primary-container {
+    max-height: 280px;
+}
+
+.secondary-container {
+    max-height: 240px;
 }
 
 .video-stream {
@@ -356,39 +378,93 @@ body {
     display: block;
 }
 
+/* Camera Overlay Badges */
+.feed-overlay-hud {
+    position: absolute;
+    display: flex;
+    gap: 6px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.top-left-overlay {
+    top: 10px;
+    left: 10px;
+}
+
+.top-right-overlay {
+    top: 10px;
+    right: 10px;
+}
+
+.hud-pill {
+    font-size: 0.6rem;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 3px;
+    backdrop-filter: blur(4px);
+    letter-spacing: 0.5px;
+}
+
+.hud-pill-cyan {
+    background: rgba(0, 255, 204, 0.2);
+    color: var(--neon-teal);
+    border: 1px solid var(--neon-teal);
+}
+
+.hud-pill-thermal {
+    background: rgba(255, 102, 51, 0.25);
+    color: var(--accent-thermal);
+    border: 1px solid var(--accent-thermal);
+}
+
+.hud-pill-red {
+    background: rgba(255, 51, 102, 0.3);
+    color: var(--distress-red);
+    border: 1px solid var(--distress-red);
+    box-shadow: var(--distress-red-glow);
+}
+
+.hud-pill-dark {
+    background: rgba(0, 0, 0, 0.65);
+    color: var(--text-secondary);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
 /* HUD Corner Reticles */
 .hud-reticle-corner {
     position: absolute;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     pointer-events: none;
     z-index: 5;
 }
 
 .hud-reticle-corner.top-left {
-    top: 14px;
-    left: 14px;
+    top: 10px;
+    left: 10px;
     border-top: 2px solid var(--neon-teal);
     border-left: 2px solid var(--neon-teal);
 }
 
 .hud-reticle-corner.top-right {
-    top: 14px;
-    right: 14px;
+    top: 10px;
+    right: 10px;
     border-top: 2px solid var(--neon-teal);
     border-right: 2px solid var(--neon-teal);
 }
 
 .hud-reticle-corner.bottom-left {
-    bottom: 14px;
-    left: 14px;
+    bottom: 10px;
+    left: 10px;
     border-bottom: 2px solid var(--neon-teal);
     border-left: 2px solid var(--neon-teal);
 }
 
 .hud-reticle-corner.bottom-right {
-    bottom: 14px;
-    right: 14px;
+    bottom: 10px;
+    right: 10px;
     border-bottom: 2px solid var(--neon-teal);
     border-right: 2px solid var(--neon-teal);
 }
@@ -411,10 +487,10 @@ body {
 .video-footer-bar {
     background: #090d14;
     border-top: 1px solid var(--border-color);
-    padding: 8px 16px;
+    padding: 6px 14px;
     display: flex;
     justify-content: space-between;
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     font-family: var(--font-mono);
 }
 
@@ -428,35 +504,102 @@ body {
 }
 
 /* ==========================================================================
-   SECTION 2: 4 Dedicated Modality Cards Grid
+   RIGHT COLUMN: 1. Multi-Sensor Bayesian Fusion Hub
    ========================================================================== */
-.modalities-section {
+.fusion-panel-compact .fusion-card-body {
+    padding: 10px 14px;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: 95px 1fr;
     gap: 14px;
+    align-items: center;
+    background: var(--bg-card);
 }
 
-@media (max-width: 1200px) {
-    .modalities-section {
-        grid-template-columns: repeat(2, 1fr);
-    }
+.fusion-circular-meter {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    border: 2.5px solid var(--neon-teal);
+    background: radial-gradient(circle, #08101a 0%, #03060a 100%);
+    box-shadow: 0 0 14px rgba(0, 255, 204, 0.3);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
 }
 
-@media (max-width: 650px) {
-    .modalities-section {
-        grid-template-columns: 1fr;
-    }
+.fusion-pct-number {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.fusion-pct-caption {
+    font-size: 0.5rem;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+    font-weight: 700;
+    margin-top: 2px;
+}
+
+.fusion-bars-column {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fusion-bar-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.bar-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.64rem;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+}
+
+.progress-track {
+    height: 4px;
+    background: #080c12;
+    border-radius: 2px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 255, 204, 0.1);
+}
+
+.progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s ease-out;
+}
+
+.fill-optical { background: var(--neon-teal); box-shadow: 0 0 6px var(--neon-teal); }
+.fill-thermal { background: var(--accent-thermal); box-shadow: 0 0 6px var(--accent-thermal); }
+.fill-acoustic { background: var(--neon-green); box-shadow: 0 0 6px var(--neon-green); }
+.fill-rf { background: var(--accent-amber); box-shadow: 0 0 6px var(--accent-amber); }
+
+/* ==========================================================================
+   RIGHT COLUMN: 2. 4-Modality Sensor Grid (2x2)
+   ========================================================================== */
+.sensor-modalities-grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
 }
 
 .modality-card {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 6px;
-    padding: 12px 14px;
+    border-radius: 5px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    gap: 7px;
 }
 
 .card-optical { border-left: 3px solid var(--neon-teal); }
@@ -468,38 +611,38 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid rgba(0, 255, 204, 0.1);
-    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(0, 255, 204, 0.08);
+    padding-bottom: 5px;
 }
 
 .modality-icon {
-    font-size: 1.1rem;
+    font-size: 0.95rem;
 }
 
 .modality-title {
     flex: 1;
-    margin-left: 8px;
+    margin-left: 6px;
 }
 
 .modality-title h3 {
     font-family: var(--font-heading);
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     font-weight: 800;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.6px;
     color: var(--text-primary);
 }
 
 .sub-tag {
-    font-size: 0.58rem;
+    font-size: 0.55rem;
     color: var(--text-muted);
     font-family: var(--font-mono);
 }
 
 .status-pill {
-    font-size: 0.6rem;
+    font-size: 0.58rem;
     font-family: var(--font-mono);
     font-weight: 700;
-    padding: 2px 7px;
+    padding: 2px 6px;
     border-radius: 3px;
     text-transform: uppercase;
 }
@@ -513,19 +656,19 @@ body {
 .modality-body {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 5px;
 }
 
 .metric-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 0.7rem;
+    font-size: 0.66rem;
 }
 
 .m-label {
     color: var(--text-secondary);
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     font-weight: 600;
 }
 
@@ -533,63 +676,41 @@ body {
     color: var(--text-primary);
 }
 
-.progress-track {
-    height: 5px;
-    background: #080c12;
-    border-radius: 3px;
-    overflow: hidden;
-    border: 1px solid rgba(0, 255, 204, 0.1);
-    margin: 2px 0;
-}
-
-.progress-fill {
-    height: 100%;
-    border-radius: 3px;
-    transition: width 0.3s ease-out;
-}
-
-.fill-optical { background: var(--neon-teal); box-shadow: 0 0 6px var(--neon-teal); }
-.fill-thermal { background: var(--accent-thermal); box-shadow: 0 0 6px var(--accent-thermal); }
-.fill-acoustic { background: var(--neon-green); box-shadow: 0 0 6px var(--neon-green); }
-.fill-rf { background: var(--accent-amber); box-shadow: 0 0 6px var(--accent-amber); }
-
 /* Audio Spectrum Visualizer */
 .spectrum-visualizer {
     display: flex;
     align-items: flex-end;
-    gap: 4px;
-    height: 28px;
+    gap: 3px;
+    height: 22px;
     background: #080d14;
     border: 1px solid rgba(0, 255, 102, 0.2);
-    border-radius: 4px;
-    padding: 3px 6px;
-    margin: 3px 0;
+    border-radius: 3px;
+    padding: 2px 4px;
 }
 
 .spectrum-bar {
     flex: 1;
     background: linear-gradient(to top, var(--neon-green), var(--neon-teal));
-    border-radius: 2px;
-    min-height: 3px;
+    border-radius: 1px;
+    min-height: 2px;
     transition: height 0.2s ease-in-out;
 }
 
-/* Mini TDOA Radar Compass */
+/* TDOA Radar */
 .tdoa-radar-widget {
     display: flex;
     align-items: center;
     justify-content: space-between;
     background: #080d14;
     border: 1px solid var(--border-color);
-    border-radius: 4px;
-    padding: 6px 10px;
-    margin-top: 4px;
+    border-radius: 3px;
+    padding: 4px 8px;
 }
 
 .mini-radar-dial {
     position: relative;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     background: radial-gradient(circle, #09131d 0%, #03060a 100%);
     border: 1.5px solid var(--neon-green);
@@ -614,8 +735,8 @@ body {
 
 .radar-circle {
     position: absolute;
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     border: 1px dashed rgba(0, 255, 102, 0.3);
 }
@@ -623,14 +744,14 @@ body {
 .radar-drone-icon {
     position: absolute;
     color: var(--neon-teal);
-    font-size: 0.65rem;
+    font-size: 0.55rem;
     z-index: 3;
 }
 
 .radar-beam {
     position: absolute;
     width: 2px;
-    height: 22px;
+    height: 18px;
     background: linear-gradient(to top, transparent, var(--accent-amber));
     top: 1px;
     transform-origin: bottom center;
@@ -640,148 +761,66 @@ body {
 }
 
 .bearing-deg {
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     font-weight: 700;
 }
 
 /* ==========================================================================
-   SECTION 3: Multi-Sensor Bayesian Fusion Hub & UAV Telemetry Bar
+   RIGHT COLUMN: 3. UAV Telemetry Strip
    ========================================================================== */
-.fusion-telemetry-section {
-    display: grid;
-    grid-template-columns: 1fr 1.2fr;
-    gap: 16px;
-}
-
-@media (max-width: 1100px) {
-    .fusion-telemetry-section {
-        grid-template-columns: 1fr;
-    }
-}
-
-.fusion-card-body {
-    padding: 14px 18px;
-    display: grid;
-    grid-template-columns: 120px 1fr;
-    gap: 20px;
-    align-items: center;
-    background: var(--bg-card);
-}
-
-.fusion-circular-meter {
-    width: 100px;
-    height: 100px;
-    border-radius: 50%;
-    border: 3px solid var(--neon-teal);
-    background: radial-gradient(circle, #08101a 0%, #03060a 100%);
-    box-shadow: 0 0 16px rgba(0, 255, 204, 0.3);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-}
-
-.fusion-pct-number {
-    font-family: var(--font-heading);
-    font-size: 1.8rem;
-    font-weight: 900;
-    line-height: 1;
-}
-
-.fusion-pct-caption {
-    font-size: 0.55rem;
-    font-family: var(--font-mono);
-    color: var(--text-secondary);
-    font-weight: 700;
-    margin-top: 3px;
-}
-
-.fusion-bars-column {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-}
-
-.fusion-bar-item {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.bar-header {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.68rem;
-    font-family: var(--font-mono);
-    color: var(--text-secondary);
-}
-
-/* UAV Telemetry Horizontal Bar */
-.telemetry-bar-card {
-    display: flex;
-    flex-direction: column;
-}
-
 .telemetry-bar-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    padding: 14px 16px;
+    gap: 8px;
+    padding: 10px 12px;
     background: var(--bg-card);
-}
-
-@media (max-width: 800px) {
-    .telemetry-bar-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
 }
 
 .telem-item {
     background: #090e15;
     border: 1px solid var(--border-color);
     border-radius: 4px;
-    padding: 9px 12px;
+    padding: 7px 10px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
 }
 
 .telem-item.highlight-cyan { border-left: 3px solid var(--neon-teal); }
 .telem-item.highlight-amber { border-left: 3px solid var(--accent-amber); }
 
 .t-label {
-    font-size: 0.6rem;
+    font-size: 0.58rem;
     font-weight: 700;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.6px;
     color: var(--text-secondary);
     text-transform: uppercase;
 }
 
 .t-val {
-    font-size: 0.95rem;
+    font-size: 0.85rem;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .t-unit {
-    font-size: 0.7rem;
+    font-size: 0.65rem;
     color: var(--text-secondary);
     font-weight: 400;
 }
 
 /* ==========================================================================
-   SECTION 4: Survivor Target Logs Table & Action Buttons
+   RIGHT COLUMN: 4. Survivor Logs Table
    ========================================================================== */
 .table-actions {
     display: flex;
-    gap: 8px;
+    gap: 6px;
     align-items: center;
 }
 
 .btn {
-    padding: 6px 14px;
-    font-size: 0.68rem;
+    padding: 4px 10px;
+    font-size: 0.64rem;
     font-weight: 700;
     font-family: var(--font-mono);
     border-radius: 3px;
@@ -800,7 +839,6 @@ body {
 
 .btn-outline:hover {
     background: var(--neon-teal-dim);
-    box-shadow: 0 0 8px var(--neon-teal);
 }
 
 .btn-export {
@@ -812,7 +850,6 @@ body {
 .btn-export:hover {
     background: var(--neon-teal);
     color: #000;
-    box-shadow: 0 0 10px var(--neon-teal);
 }
 
 .btn-danger {
@@ -823,15 +860,14 @@ body {
 
 .btn-danger:hover {
     background: rgba(255, 51, 102, 0.35);
-    box-shadow: 0 0 10px var(--distress-red);
 }
 
 .btn-waypoint {
     background: rgba(0, 255, 204, 0.12);
     border: 1px solid var(--neon-teal);
     color: var(--neon-teal);
-    padding: 3px 8px;
-    font-size: 0.65rem;
+    padding: 2px 6px;
+    font-size: 0.6rem;
 }
 
 .btn-waypoint:hover {
@@ -841,21 +877,21 @@ body {
 
 .waypoint-pinned {
     color: var(--neon-green);
-    font-size: 0.68rem;
+    font-size: 0.64rem;
     font-weight: 700;
     font-family: var(--font-mono);
 }
 
 .target-table-wrapper {
     flex: 1;
-    max-height: 240px;
+    max-height: 180px;
     overflow-y: auto;
 }
 
 .target-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     font-family: var(--font-body);
     text-align: left;
 }
@@ -863,11 +899,11 @@ body {
 .target-table th {
     background: #090e16;
     color: var(--text-secondary);
-    padding: 9px 12px;
+    padding: 7px 10px;
     font-family: var(--font-heading);
-    font-size: 0.65rem;
+    font-size: 0.6rem;
     font-weight: 700;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.6px;
     border-bottom: 1px solid var(--border-color);
     position: sticky;
     top: 0;
@@ -875,7 +911,7 @@ body {
 }
 
 .target-table td {
-    padding: 9px 12px;
+    padding: 7px 10px;
     border-bottom: 1px solid rgba(0, 255, 204, 0.08);
     color: var(--text-primary);
 }
@@ -891,14 +927,14 @@ body {
 .no-data-cell {
     text-align: center;
     color: var(--text-muted);
-    padding: 30px 0 !important;
+    padding: 20px 0 !important;
     font-style: italic;
 }
 
 .target-id-badge {
     background: var(--distress-red-dim);
     color: #ff5e57;
-    padding: 3px 7px;
+    padding: 2px 5px;
     border-radius: 3px;
     font-weight: 700;
     font-family: var(--font-mono);
@@ -911,7 +947,7 @@ body {
 }
 
 .conf-badge {
-    padding: 2px 6px;
+    padding: 1px 5px;
     border-radius: 3px;
     font-weight: 700;
     font-family: var(--font-mono);
@@ -929,7 +965,7 @@ body {
 
 .sound-tag {
     color: var(--accent-amber);
-    font-size: 0.68rem;
+    font-size: 0.65rem;
     font-weight: 600;
 }
 
@@ -960,7 +996,7 @@ body {
 .font-mono { font-family: var(--font-mono); }
 .font-bold { font-weight: 800; }
 .text-truncate {
-    max-width: 140px;
+    max-width: 120px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -970,28 +1006,37 @@ body {
 .system-footer {
     background: #05080c;
     border-top: 1px solid var(--border-color);
-    padding: 8px 24px;
+    padding: 6px 20px;
     display: flex;
     justify-content: space-between;
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     font-family: var(--font-mono);
     color: var(--text-muted);
+    flex-shrink: 0;
 }
 
-/* Custom Scrollbar */
+/* Slim Custom Scrollbars */
+.left-feeds-pane::-webkit-scrollbar,
+.right-telemetry-pane::-webkit-scrollbar,
 .target-table-wrapper::-webkit-scrollbar {
-    width: 6px;
+    width: 5px;
 }
 
+.left-feeds-pane::-webkit-scrollbar-track,
+.right-telemetry-pane::-webkit-scrollbar-track,
 .target-table-wrapper::-webkit-scrollbar-track {
-    background: var(--bg-panel);
+    background: rgba(7, 10, 15, 0.5);
 }
 
+.left-feeds-pane::-webkit-scrollbar-thumb,
+.right-telemetry-pane::-webkit-scrollbar-thumb,
 .target-table-wrapper::-webkit-scrollbar-thumb {
     background: rgba(0, 255, 204, 0.2);
     border-radius: 3px;
 }
 
+.left-feeds-pane::-webkit-scrollbar-thumb:hover,
+.right-telemetry-pane::-webkit-scrollbar-thumb:hover,
 .target-table-wrapper::-webkit-scrollbar-thumb:hover {
     background: var(--neon-teal);
 }
