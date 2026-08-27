@@ -96,6 +96,20 @@ ACOUSTIC_SOUND_TYPES = [
 ]
 
 # =============================================================================
+# RF / Wireless Signal Detector Configuration (BLE / Wi-Fi Probe Sniffer)
+# =============================================================================
+RF_NOISE_FLOOR_DBM = -85.0         # Baseline ambient RF noise level in dBm
+RF_PEAK_SURVIVOR_DBM = -58.0       # Elevated RSSI when survivor mobile device is proximate
+RF_FREQUENCY_BANDS = "2.4 GHz / 5.8 GHz"
+
+# =============================================================================
+# UAV Power & Battery Telemetry Configuration
+# =============================================================================
+BATTERY_CELLS = 6                  # 6S LiPo Battery
+BATTERY_VOLTAGE_NOMINAL = 22.2     # Nominal voltage (V)
+BATTERY_INITIAL_PCT = 88.0         # Starting battery percentage
+
+# =============================================================================
 # Multi-Sensor Fusion Weighting Configuration: P(H) = f(V, T, A, W)
 # =============================================================================
 FUSION_WEIGHT_VISUAL = 0.35        # Optical YOLOv8 Person Detection (35%)

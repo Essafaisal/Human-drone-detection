@@ -4,8 +4,8 @@ Autonomous Multi-Sensor Drone for Human Detection in Disaster Response
 Module: app.py
 Description: Production Flask web server and multi-sensor real-time processing pipeline.
              Synchronizes optical YOLOv8 person detection, LWIR thermal heat signature
-             tracking, MEMS microphone array TDOA beamforming, MAVLink telemetry,
-             and multi-sensor Bayesian/weighted fusion probability estimation.
+             tracking, MEMS microphone array TDOA beamforming, RF/BLE probe sniffer,
+             MAVLink telemetry, and Bayesian multi-sensor fusion probability estimation.
 =============================================================================
 """
 
@@ -16,15 +16,17 @@ import signal
 import logging
 import threading
 import webbrowser
+import io
+import csv
 from typing import Generator, List, Dict, Any
-from flask import Flask, render_template, Response, jsonify, request
+from flask import Flask, render_template, Response, jsonify, request, make_response
 import cv2
 import numpy as np
 
 import config
 from mavlink_bridge import MAVLinkReceiver
 from detect_engine import HumanDetector
-from sensor_bridge import ThermalSubsystem, AcousticSubsystem, SensorFusionEngine
+from sensor_bridge import ThermalSubsystem, AcousticSubsystem, RFSubsystem, SensorFusionEngine
 
 # Configure logging
 logging.basicConfig(
@@ -47,6 +49,7 @@ class DroneSystemState:
         self.detector = HumanDetector()
         self.thermal_subsystem = ThermalSubsystem()
         self.acoustic_subsystem = AcousticSubsystem()
+        self.rf_subsystem = RFSubsystem()
         self.fusion_engine = SensorFusionEngine()
         
         self.lock = threading.Lock()
@@ -54,10 +57,12 @@ class DroneSystemState:
         self.latest_thermal_jpeg: bytes = b""
         self.latest_thermal_data: Dict[str, Any] = {}
         self.latest_acoustic_data: Dict[str, Any] = {}
+        self.latest_rf_data: Dict[str, Any] = {}
         self.latest_fusion_data: Dict[str, Any] = {}
         
         self.target_history: List[Dict[str, Any]] = []
         self.current_detections: List[Dict[str, Any]] = []
+        self.pinned_waypoints: List[Dict[str, Any]] = []
         
         self.fps: float = 0.0
         self.frame_count: int = 0
@@ -76,9 +81,9 @@ def generate_fallback_frame(status_msg: str = "SEARCHING FOR OPTICAL SENSOR...")
     # Grid background
     grid_size = 40
     for x in range(0, w, grid_size):
-        cv2.line(img, (x, 0), (x, h), (25, 30, 35), 1)
+        cv2.line(img, (x, 0), (x, h), (20, 26, 32), 1)
     for y in range(0, h, grid_size):
-        cv2.line(img, (0, y), (w, y), (25, 30, 35), 1)
+        cv2.line(img, (0, y), (w, y), (20, 26, 32), 1)
 
     # Central Radar Reticle
     cx, cy = w // 2, h // 2
@@ -95,8 +100,8 @@ def generate_fallback_frame(status_msg: str = "SEARCHING FOR OPTICAL SENSOR...")
     cv2.line(img, (cx, cy), (end_x, end_y), (0, 255, 255), 2)
 
     # Status text
-    cv2.putText(img, "DISASTER DRONE TACTICAL VISION", (cx - 160, 40),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2, cv2.LINE_AA)
+    cv2.putText(img, "AERO-RESCUE TACTICAL VISION", (cx - 150, 40),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 204), 2, cv2.LINE_AA)
     cv2.putText(img, status_msg, (cx - 150, h - 40),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 165, 255), 1, cv2.LINE_AA)
     cv2.putText(img, time.strftime("%Y-%m-%d %H:%M:%S"), (15, 20),
@@ -108,10 +113,10 @@ def generate_fallback_frame(status_msg: str = "SEARCHING FOR OPTICAL SENSOR...")
 def camera_capture_loop() -> None:
     """
     Dedicated background worker thread for camera acquisition, YOLOv8 inference,
-    LWIR thermal rendering, MEMS acoustic simulation, multi-sensor fusion,
-    and georeferenced coordinate estimation.
+    LWIR thermal rendering, MEMS acoustic simulation, RF beacon sniffing,
+    multi-sensor fusion, and georeferenced coordinate estimation.
     """
-    logger.info("Starting multi-sensor threaded capture & inference loop...")
+    logger.info("Starting 4-modality multi-sensor threaded capture loop...")
     cap = None
     fps_timer = time.time()
     frames_in_interval = 0
@@ -136,14 +141,15 @@ def camera_capture_loop() -> None:
                 logger.info("Camera successfully connected at %dx%d @ %d FPS",
                             config.FRAME_WIDTH, config.FRAME_HEIGHT, config.TARGET_FPS)
             else:
-                # Generate synthetic fallback radar pattern while waiting for hardware camera
+                # Standby synthetic frames
                 fallback_frame = generate_fallback_frame()
                 telemetry = state.mavlink.get_telemetry()
                 annotated_frame, new_dets = state.detector.detect(fallback_frame, telemetry)
                 
                 thermal_data = state.thermal_subsystem.get_telemetry(new_dets)
                 acoustic_data = state.acoustic_subsystem.get_telemetry(new_dets, telemetry.get("heading_deg", 0.0))
-                fusion_data = state.fusion_engine.calculate_fusion(new_dets, thermal_data, acoustic_data)
+                rf_data = state.rf_subsystem.get_telemetry(new_dets)
+                fusion_data = state.fusion_engine.calculate_fusion(new_dets, thermal_data, acoustic_data, rf_data)
                 thermal_frame = state.thermal_subsystem.render_thermal_frame(fallback_frame, thermal_data, new_dets)
                 
                 _, jpeg_bytes = cv2.imencode('.jpg', annotated_frame, [int(cv2.IMWRITE_JPEG_QUALITY), config.JPEG_QUALITY])
@@ -154,6 +160,7 @@ def camera_capture_loop() -> None:
                     state.latest_thermal_jpeg = thermal_bytes.tobytes()
                     state.latest_thermal_data = thermal_data
                     state.latest_acoustic_data = acoustic_data
+                    state.latest_rf_data = rf_data
                     state.latest_fusion_data = fusion_data
                 time.sleep(0.5)
                 continue
@@ -174,32 +181,37 @@ def camera_capture_loop() -> None:
         # Retrieve current UAV telemetry
         telemetry = state.mavlink.get_telemetry()
 
-        # 1. Run YOLOv8 Optical Detection & Georeferencing
+        # 1. Optical YOLOv8 Detection & Georeferencing
         annotated_frame, new_detections = state.detector.detect(frame, telemetry)
 
-        # 2. Extract LWIR Thermal Subsystem Telemetry & Frame
+        # 2. LWIR Thermal Sensor Telemetry & Rendering
         thermal_data = state.thermal_subsystem.get_telemetry(new_detections)
         thermal_frame = state.thermal_subsystem.render_thermal_frame(frame, thermal_data, new_detections)
 
-        # 3. Extract MEMS Microphone Array Acoustic Telemetry
+        # 3. MEMS Microphone Array Acoustic Telemetry
         uav_heading = telemetry.get("heading_deg", config.DEFAULT_TELEMETRY["heading_deg"])
         acoustic_data = state.acoustic_subsystem.get_telemetry(new_detections, uav_heading)
 
-        # 4. Multi-Sensor Fusion Calculation: P(H) = f(V, T, A, W)
-        fusion_data = state.fusion_engine.calculate_fusion(new_detections, thermal_data, acoustic_data)
+        # 4. RF / Wireless Signal Detector Telemetry
+        rf_data = state.rf_subsystem.get_telemetry(new_detections)
 
-        # 5. Enrich Detections with Cross-Sensor Metrics
+        # 5. Multi-Sensor Fusion Calculation: P(H) = f(V, T, A, W)
+        fusion_data = state.fusion_engine.calculate_fusion(new_detections, thermal_data, acoustic_data, rf_data)
+
+        # 6. Enrich Detection Records with Cross-Modal Metrics
         for det in new_detections:
             det["rgb_conf"] = det.get("confidence", 0.0)
             det["thermal_conf"] = thermal_data["thermal_confidence"]
             det["thermal_temp_c"] = thermal_data["max_temp_c"]
             det["acoustic_conf"] = acoustic_data["acoustic_confidence"]
             det["acoustic_sound"] = acoustic_data["detected_sound_type"]
-            det["rf_conf"] = fusion_data["contributions"]["rf"]
+            det["rf_conf"] = rf_data["rf_confidence"]
+            det["rf_rssi_dbm"] = rf_data["rssi_dbm"]
             det["fusion_prob"] = fusion_data["fusion_probability"]
             det["fusion_percentage"] = fusion_data["fusion_percentage"]
+            det["threat_level"] = fusion_data["threat_level"]
 
-        # 6. Encode RGB and Thermal frames to JPEG
+        # 7. Encode Frames
         success_rgb, jpeg_rgb = cv2.imencode(
             '.jpg',
             annotated_frame,
@@ -218,10 +230,11 @@ def camera_capture_loop() -> None:
                 state.latest_thermal_jpeg = jpeg_therm.tobytes()
                 state.latest_thermal_data = thermal_data
                 state.latest_acoustic_data = acoustic_data
+                state.latest_rf_data = rf_data
                 state.latest_fusion_data = fusion_data
                 state.current_detections = new_detections
                 
-                # Append new detections to historical log (keeping latest MAX_TARGET_HISTORY)
+                # Append new detections to historical log
                 for det in new_detections:
                     state.target_history.insert(0, det)
                 if len(state.target_history) > config.MAX_TARGET_HISTORY:
@@ -236,7 +249,6 @@ def camera_capture_loop() -> None:
             frames_in_interval = 0
             fps_timer = time.time()
 
-        # Framerate throttle to match target FPS
         time.sleep(max(0.001, (1.0 / config.TARGET_FPS) - 0.01))
 
     if cap is not None and cap.isOpened():
@@ -301,35 +313,63 @@ def thermal_feed():
 def api_telemetry():
     """
     Returns unified real-time multi-sensor telemetry payload:
-    Optical YOLO detections, LWIR Thermal readings, MEMS Acoustic signatures,
-    Bayesian Fusion probability P(H), UAV flight metrics, and Survivor logs.
+    All 4 modalities (Optical, Thermal, Acoustic, RF), Bayesian Fusion P(H),
+    Battery / Power status, Mission timer, and Survivor logs.
     """
     telemetry = state.mavlink.get_telemetry()
+    uptime = int(time.time() - state.start_time)
+    hours, rem = divmod(uptime, 3600)
+    minutes, seconds = divmod(rem, 60)
+    mission_time_str = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+    # Battery simulation (slow, realistic discharge)
+    batt_pct = max(15, round(config.BATTERY_INITIAL_PCT - (uptime * 0.01), 1))
+    batt_volts = round(20.0 + 2.2 * (batt_pct / 100.0), 1)
+
     with state.lock:
         data = {
             "status": "success",
+            "mission": {
+                "armed": telemetry.get("armed", True),
+                "flight_mode": telemetry.get("flight_mode", "SIMULATED"),
+                "mission_time": mission_time_str,
+                "uptime_sec": uptime,
+                "battery_pct": batt_pct,
+                "battery_volts": batt_volts,
+                "current_draw_a": 13.8,
+                "total_targets_detected": len(state.target_history),
+                "pinned_waypoints_count": len(state.pinned_waypoints)
+            },
             "system": {
                 "fps": state.fps,
                 "camera_connected": state.camera_active,
                 "mavlink_connected": telemetry.get("connected", False),
-                "uptime_sec": int(time.time() - state.start_time),
-                "total_targets_detected": len(state.target_history)
             },
             "telemetry": telemetry,
             "thermal": state.latest_thermal_data or {
-                "status": "Active (Simulated LWIR)",
+                "status": "NORMAL SCANNING",
                 "ambient_temp_c": config.THERMAL_AMBIENT_BASE_C,
                 "max_temp_c": config.THERMAL_AMBIENT_BASE_C + 2.0,
+                "delta_temp_c": 2.0,
                 "thermal_confidence": 0.05,
                 "thermal_anomaly_flag": False,
                 "spot_pixel": [320, 240]
             },
             "acoustic": state.latest_acoustic_data or {
-                "status": "Listening (MEMS 4-Mic)",
+                "status": "LISTENING",
                 "decibel_level_db": config.ACOUSTIC_NOISE_FLOOR_DB,
                 "detected_sound_type": "None (Ambient Noise)",
                 "sound_direction_deg": 90.0,
-                "acoustic_confidence": 0.05
+                "acoustic_confidence": 0.05,
+                "spectrum_bars": [12, 18, 15, 10, 8, 14, 11, 9]
+            },
+            "rf": state.latest_rf_data or {
+                "status": "SCANNING BEACONS",
+                "rssi_dbm": config.RF_NOISE_FLOOR_DBM,
+                "devices_detected": 0,
+                "frequency_band": config.RF_FREQUENCY_BANDS,
+                "rf_confidence": 0.05,
+                "beacon_tag": "No Probing Devices in Range"
             },
             "fusion": state.latest_fusion_data or {
                 "fusion_probability": 0.05,
@@ -339,9 +379,54 @@ def api_telemetry():
                 "contributions": {"visual": 0.0, "thermal": 0.05, "acoustic": 0.05, "rf": 0.05}
             },
             "current_detections": state.current_detections,
-            "target_history": state.target_history
+            "target_history": state.target_history,
+            "pinned_waypoints": state.pinned_waypoints
         }
     return jsonify(data)
+
+
+@app.route("/api/mark_waypoint", methods=["POST"])
+def api_mark_waypoint():
+    """Marks a detected target coordinate as an active rescue waypoint."""
+    payload = request.get_json() or {}
+    target_id = payload.get("id")
+    with state.lock:
+        for det in state.target_history:
+            if det.get("id") == target_id:
+                if det not in state.pinned_waypoints:
+                    state.pinned_waypoints.append(det)
+                    return jsonify({"status": "success", "message": f"Waypoint for Target #{target_id} pinned to flight plan."})
+    return jsonify({"status": "error", "message": "Target not found or already pinned."})
+
+
+@app.route("/api/export_logs", methods=["GET"])
+def api_export_logs():
+    """Exports all logged survivor detection events into a downloadable CSV."""
+    with state.lock:
+        history = list(state.target_history)
+
+    si = io.StringIO()
+    cw = csv.writer(si)
+    cw.writerow(["Target ID", "Timestamp", "Latitude", "Longitude", "Optical Conf", "Thermal Max (C)", "Acoustic Type", "RF RSSI (dBm)", "Fusion P(H)", "Offset Distance (m)"])
+    
+    for row in history:
+        cw.writerow([
+            row.get("id"),
+            row.get("timestamp"),
+            row.get("target_lat"),
+            row.get("target_lon"),
+            row.get("rgb_conf", row.get("confidence")),
+            row.get("thermal_temp_c"),
+            row.get("acoustic_sound"),
+            row.get("rf_rssi_dbm"),
+            row.get("fusion_prob"),
+            row.get("distance_m")
+        ])
+
+    output = make_response(si.getvalue())
+    output.headers["Content-Disposition"] = "attachment; filename=SAR_UAV_Survivor_Mission_Logs.csv"
+    output.headers["Content-type"] = "text/csv"
+    return output
 
 
 @app.route("/api/clear_logs", methods=["POST", "GET"])
@@ -350,7 +435,8 @@ def api_clear_logs():
     with state.lock:
         state.target_history.clear()
         state.current_detections.clear()
-    return jsonify({"status": "success", "message": "Target history cleared."})
+        state.pinned_waypoints.clear()
+    return jsonify({"status": "success", "message": "Target history and waypoints cleared."})
 
 
 # =============================================================================
@@ -368,7 +454,7 @@ def handle_shutdown(signum, frame):
 def open_browser():
     """Waits for Flask server to initialize and automatically opens default browser."""
     url = f"http://127.0.0.1:{config.SERVER_PORT}"
-    logger.info("Opening dashboard in default web browser: %s", url)
+    logger.info("Opening tactical dashboard in default web browser: %s", url)
     webbrowser.open(url)
 
 
@@ -387,9 +473,9 @@ def start_system():
     cam_thread.start()
 
     logger.info("==================================================================")
-    logger.info(" Autonomous Multi-Sensor Drone for Human Detection in Disaster   ")
-    logger.info(" Multi-Sensor Dashboard: http://%s:%d", config.SERVER_HOST, config.SERVER_PORT)
-    logger.info(" Subsystems: RGB (YOLOv8) | LWIR Thermal | MEMS Acoustic Array   ")
+    logger.info(" AERO-RESCUE TACTICAL COMMAND | AUTONOMOUS MULTI-SENSOR SAR UAV  ")
+    logger.info(" Dashboard: http://%s:%d", config.SERVER_HOST, config.SERVER_PORT)
+    logger.info(" Subsystems: [1] RGB/YOLO [2] LWIR Thermal [3] Acoustic [4] RF   ")
     logger.info(" MAVLink listening on: %s", config.MAVLINK_CONNECTION_STRING)
     logger.info("==================================================================")
 

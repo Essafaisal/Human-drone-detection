@@ -3,104 +3,110 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Autonomous Disaster Drone - Multi-Sensor Tactical Mission Control</title>
+    <title>AERO-RESCUE TACTICAL COMMAND | Multi-Sensor SAR Ground Control</title>
+    <!-- Google Fonts: Orbitron, Roboto Mono, Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;800;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <!-- Top Tactical Navigation Header -->
+    <!-- Top Tactical Aerospace Navigation Header -->
     <header class="top-header">
         <div class="header-left">
             <div class="logo-badge">
                 <span class="radar-dot"></span>
-                <span class="logo-title">DISASTER RESPONSE MULTI-SENSOR DRONE</span>
+                <span class="logo-title">AERO-RESCUE TACTICAL COMMAND</span>
             </div>
-            <span class="system-subtitle">AUTONOMOUS SEARCH & RESCUE | OPTICAL + LWIR THERMAL + MEMS ACOUSTIC ARRAY FUSION</span>
+            <span class="system-subtitle">AUTONOMOUS SEARCH & RESCUE UAV | 4-MODALITY SENSOR FUSION GCS</span>
         </div>
         <div class="header-right">
+            <div class="status-chip chip-armed" id="arm-status-chip">
+                <span class="status-indicator-dot dot-green"></span>
+                <span id="arm-status-text">SYSTEM: ARMED</span>
+            </div>
             <div class="status-chip" id="mav-status-chip">
                 <span class="status-indicator-dot" id="mav-dot"></span>
-                <span id="mav-status-text">MAVLINK: OFFLINE</span>
+                <span id="mav-status-text">COMMS: MAVLINK OK</span>
             </div>
-            <div class="status-chip" id="cam-status-chip">
-                <span class="status-indicator-dot" id="cam-dot"></span>
-                <span id="cam-status-text">CAM: SEARCHING</span>
+            <div class="status-chip timer-chip">
+                <span class="chip-label">MISSION TIME:</span>
+                <span class="chip-val text-cyan font-mono" id="mission-timer">00:00:00</span>
             </div>
-            <div class="status-chip" id="thermal-status-chip">
-                <span class="status-indicator-dot" id="thermal-dot"></span>
-                <span id="thermal-status-text">LWIR: ACTIVE</span>
-            </div>
-            <div class="status-chip" id="acoustic-status-chip">
-                <span class="status-indicator-dot" id="acoustic-dot"></span>
-                <span id="acoustic-status-text">ACOUSTIC: LISTENING</span>
+            <div class="status-chip battery-chip" id="battery-chip">
+                <span class="battery-icon">⚡</span>
+                <span id="battery-text">BATTERY: 88% 22.2V</span>
             </div>
             <div class="status-chip fps-chip">
                 <span class="chip-label">FPS:</span>
-                <span class="chip-val" id="fps-val">0.0</span>
+                <span class="chip-val" id="fps-val">30.0</span>
             </div>
-            <div class="clock-chip" id="utc-clock">00:00:00</div>
+            <div class="clock-chip" id="utc-clock">00:00:00 UTC</div>
         </div>
     </header>
 
-    <!-- Main Grid Dashboard -->
+    <!-- Main SAR Command Center Grid -->
     <main class="dashboard-grid">
-        <!-- Left Column: Dual Video Feeds (RGB Optical + LWIR Thermal) -->
-        <section class="feeds-column">
-            <!-- Feed 1: Primary Optical YOLO Stream -->
-            <div class="panel video-panel">
+        <!-- ================================================================= -->
+        <!-- SECTION 1: Dual Video Feeds (RGB Optical + LWIR Thermal)          -->
+        <!-- ================================================================= -->
+        <section class="viewport-section">
+            <!-- Primary Optical Viewport (Left) -->
+            <div class="panel viewport-panel optical-panel">
                 <div class="panel-header">
                     <div class="panel-title-group">
-                        <span class="panel-icon">⌖</span>
-                        <h2>PRIMARY OPTICAL STREAM (YOLOv8 NANO)</h2>
+                        <span class="panel-icon text-cyan">⌖</span>
+                        <h2>PRIMARY VIEWPORT: OPTICAL RGB & YOLOv8n</h2>
                     </div>
                     <div class="panel-meta">
-                        <span class="badge badge-accent">RGB 640x480</span>
-                        <span class="badge badge-warning" id="active-target-badge">0 TARGETS DETECTED</span>
+                        <span class="badge badge-accent">640x480 @ 30FPS</span>
+                        <span class="badge badge-warning" id="active-target-badge">0 TARGETS</span>
                     </div>
                 </div>
 
                 <div class="video-container">
-                    <img src="/video_feed" alt="Live Drone Camera Stream" class="video-stream" id="video-stream-img" onerror="handleStreamError(this, '/video_feed')">
+                    <img src="/video_feed" alt="Primary Optical Camera Feed" class="video-stream" id="video-stream-img" onerror="handleStreamError(this, '/video_feed')">
                     
-                    <!-- HUD Corner Reticles -->
+                    <!-- Tactical Crosshair Reticles -->
                     <div class="hud-reticle-corner top-left"></div>
                     <div class="hud-reticle-corner top-right"></div>
                     <div class="hud-reticle-corner bottom-left"></div>
                     <div class="hud-reticle-corner bottom-right"></div>
+                    <div class="hud-scanline"></div>
                 </div>
 
                 <div class="video-footer-bar">
                     <div class="feed-info-item">
-                        <span class="f-label">MODEL:</span>
-                        <span class="f-val">YOLOv8 (Class 0: Person)</span>
+                        <span class="f-label">AI MODEL:</span>
+                        <span class="f-val text-cyan">YOLOv8 Nano (Class 0: Person)</span>
                     </div>
                     <div class="feed-info-item">
-                        <span class="f-label">HFOV / VFOV:</span>
-                        <span class="f-val">62.2° / 48.8°</span>
+                        <span class="f-label">OPTICAL FOV:</span>
+                        <span class="f-val">H: 62.2° | V: 48.8°</span>
                     </div>
                     <div class="feed-info-item">
-                        <span class="f-label">GIMBAL PITCH:</span>
+                        <span class="f-label">GIMBAL:</span>
                         <span class="f-val">90.0° (Nadir)</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Feed 2: Secondary LWIR Thermal Stream -->
-            <div class="panel thermal-panel">
+            <!-- Secondary LWIR Thermal Viewport (Right) -->
+            <div class="panel viewport-panel thermal-panel">
                 <div class="panel-header">
                     <div class="panel-title-group">
-                        <span class="panel-icon">♨</span>
-                        <h2>LWIR THERMAL HEATMAP (8-14 µm)</h2>
+                        <span class="panel-icon text-thermal">♨</span>
+                        <h2>SECONDARY VIEWPORT: LWIR THERMAL (8-14 µm)</h2>
                     </div>
                     <div class="panel-meta">
-                        <span class="badge badge-thermal" id="thermal-alert-badge">AMB: 22.5°C</span>
-                        <span class="badge badge-hotspot" id="hotspot-badge">MAX: 36.8°C</span>
+                        <span class="badge badge-thermal" id="thermal-amb-badge">AMB: 22.5°C</span>
+                        <span class="badge badge-hotspot" id="thermal-spot-badge">MAX: 36.8°C</span>
                     </div>
                 </div>
 
-                <div class="video-container thermal-container">
-                    <img src="/thermal_feed" alt="Simulated LWIR Thermal Stream" class="video-stream" id="thermal-stream-img" onerror="handleStreamError(this, '/thermal_feed')">
+                <div class="video-container">
+                    <img src="/thermal_feed" alt="LWIR Thermal Infrared Feed" class="video-stream" id="thermal-stream-img" onerror="handleStreamError(this, '/thermal_feed')">
                     
-                    <!-- Thermal HUD Overlay Brackets -->
                     <div class="hud-reticle-corner top-left thermal-bracket"></div>
                     <div class="hud-reticle-corner top-right thermal-bracket"></div>
                     <div class="hud-reticle-corner bottom-left thermal-bracket"></div>
@@ -110,219 +116,326 @@
                 <div class="video-footer-bar">
                     <div class="feed-info-item">
                         <span class="f-label">PALETTE:</span>
-                        <span class="f-val">Inferno / Ironbow</span>
+                        <span class="f-val text-thermal">Ironbow / Inferno Radiometric</span>
                     </div>
                     <div class="feed-info-item">
-                        <span class="f-label">EMISSIVITY (ε):</span>
-                        <span class="f-val">0.98 (Human Skin)</span>
+                        <span class="f-label">HEAT DELTA (ΔT):</span>
+                        <span class="f-val text-red" id="delta-t-display">+14.3°C</span>
                     </div>
                     <div class="feed-info-item">
-                        <span class="f-label">BAND:</span>
-                        <span class="f-val">Long-Wave Infrared</span>
+                        <span class="f-label">EMISSIVITY:</span>
+                        <span class="f-val">ε = 0.98</span>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Right Column: Multi-Sensor Telemetry, Acoustic Radar & Sensor Fusion -->
-        <section class="telemetry-column">
-            <!-- 1. Combined Multi-Sensor Fusion Probability Card -->
-            <div class="panel fusion-panel">
+        <!-- ================================================================= -->
+        <!-- SECTION 2: Dedicated Sensor Modality Telemetry Cards (4 Modalities)-->
+        <!-- ================================================================= -->
+        <section class="modalities-section">
+            <!-- Modality 1: Optical / Visual Detection (RGB + YOLO) -->
+            <div class="panel modality-card card-optical">
+                <div class="modality-header">
+                    <span class="modality-icon text-cyan">👁</span>
+                    <div class="modality-title">
+                        <h3>1. OPTICAL / YOLOv8</h3>
+                        <span class="sub-tag">Visual Detection</span>
+                    </div>
+                    <span class="status-pill pill-cyan" id="optical-status-pill">ACTIVE</span>
+                </div>
+                <div class="modality-body">
+                    <div class="metric-row">
+                        <span class="m-label">TARGETS DETECTED:</span>
+                        <span class="m-value font-mono font-bold text-cyan" id="opt-targets-count">0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="m-label">CONFIDENCE GAUGE:</span>
+                        <span class="m-value font-mono font-bold" id="opt-conf-val">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill fill-optical" id="opt-conf-bar" style="width: 0%;"></div>
+                    </div>
+                    <div class="metric-row">
+                        <span class="m-label">CENTROID (u, v):</span>
+                        <span class="m-value font-mono text-muted" id="opt-centroid">(320, 240)</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="m-label">INFERENCE ENGINE:</span>
+                        <span class="m-value text-muted">YOLOv8n Active</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modality 2: Thermal LWIR Subsystem -->
+            <div class="panel modality-card card-thermal">
+                <div class="modality-header">
+                    <span class="modality-icon text-thermal">♨</span>
+                    <div class="modality-title">
+                        <h3>2. LWIR THERMAL</h3>
+                        <span class="sub-tag">Radiometric Heatmap</span>
+                    </div>
+                    <span class="status-pill pill-thermal" id="thermal-status-pill">SCANNING</span>
+                </div>
+                <div class="modality-body">
+                    <div class="metric-row">
+                        <span class="m-label">MAX SPOT TEMP (Tmax):</span>
+                        <span class="m-value font-mono font-bold text-red" id="therm-max-temp">24.5°C</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="m-label">AMBIENT TEMP (Tamb):</span>
+                        <span class="m-value font-mono" id="therm-amb-temp">22.5°C</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="m-label">TEMPERATURE DELTA (ΔT):</span>
+                        <span class="m-value font-mono font-bold text-amber" id="therm-delta-temp">+2.0°C</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="m-label">HEAT ANOMALY STATUS:</span>
+                        <span class="m-value font-bold" id="therm-anomaly-text">NORMAL</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill fill-thermal" id="therm-conf-bar" style="width: 5%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modality 3: MEMS Microphone Array Subsystem -->
+            <div class="panel modality-card card-acoustic">
+                <div class="modality-header">
+                    <span class="modality-icon text-green">🕪</span>
+                    <div class="modality-title">
+                        <h3>3. MEMS ACOUSTIC ARRAY</h3>
+                        <span class="sub-tag">TDOA Beamforming</span>
+                    </div>
+                    <span class="status-pill pill-green" id="acoustic-status-pill">LISTENING</span>
+                </div>
+                <div class="modality-body">
+                    <div class="metric-row">
+                        <span class="m-label">SOUND LEVEL:</span>
+                        <span class="m-value font-mono font-bold text-amber" id="ac-sound-db">42.5 dB</span>
+                    </div>
+                    
+                    <!-- Live Animated Audio Spectrum Equalizer -->
+                    <div class="spectrum-visualizer" id="spectrum-bars-container">
+                        <div class="spectrum-bar" style="height: 15%;"></div>
+                        <div class="spectrum-bar" style="height: 25%;"></div>
+                        <div class="spectrum-bar" style="height: 45%;"></div>
+                        <div class="spectrum-bar" style="height: 60%;"></div>
+                        <div class="spectrum-bar" style="height: 40%;"></div>
+                        <div class="spectrum-bar" style="height: 30%;"></div>
+                        <div class="spectrum-bar" style="height: 20%;"></div>
+                        <div class="spectrum-bar" style="height: 10%;"></div>
+                    </div>
+
+                    <div class="metric-row">
+                        <span class="m-label">CLASSIFICATION:</span>
+                        <span class="m-value font-bold text-cyan" id="ac-sound-class">None (Ambient)</span>
+                    </div>
+
+                    <!-- Mini 360 TDOA Radar Compass -->
+                    <div class="tdoa-radar-widget">
+                        <div class="mini-radar-dial">
+                            <div class="radar-cross-h"></div>
+                            <div class="radar-cross-v"></div>
+                            <div class="radar-circle"></div>
+                            <div class="radar-drone-icon">▲</div>
+                            <div class="radar-beam" id="tdoa-radar-beam"></div>
+                        </div>
+                        <div class="radar-bearing-info">
+                            <span class="m-label">TDOA BEARING:</span>
+                            <span class="bearing-deg text-amber font-mono" id="ac-bearing-val">090°</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modality 4: RF / Wireless Signal Detector Subsystem -->
+            <div class="panel modality-card card-rf">
+                <div class="modality-header">
+                    <span class="modality-icon text-amber">📡</span>
+                    <div class="modality-title">
+                        <h3>4. RF / WIRELESS SNIFFER</h3>
+                        <span class="sub-tag">BLE / Wi-Fi Probe</span>
+                    </div>
+                    <span class="status-pill pill-amber" id="rf-status-pill">SCANNING</span>
+                </div>
+                <div class="modality-body">
+                    <div class="metric-row">
+                        <span class="m-label">SIGNAL STRENGTH (RSSI):</span>
+                        <span class="m-value font-mono font-bold text-cyan" id="rf-rssi-val">-85.0 dBm</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill fill-rf" id="rf-conf-bar" style="width: 5%;"></div>
+                    </div>
+                    <div class="metric-row">
+                        <span class="m-label">PROBING DEVICES:</span>
+                        <span class="m-value font-mono font-bold" id="rf-devices-count">0 Devices</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="m-label">FREQUENCY BANDS:</span>
+                        <span class="m-value text-muted font-mono">2.4 GHz / 5.8 GHz</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="m-label">BEACON ID:</span>
+                        <span class="m-value text-truncate text-muted" id="rf-beacon-tag">No Probing Devices</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SECTION 3: Multi-Sensor Bayesian Fusion Hub & UAV Flight Metrics  -->
+        <!-- ================================================================= -->
+        <section class="fusion-telemetry-section">
+            <!-- Bayesian Sensor Fusion Card -->
+            <div class="panel fusion-card">
                 <div class="panel-header">
                     <div class="panel-title-group">
-                        <span class="panel-icon">◈</span>
+                        <span class="panel-icon text-cyan">◈</span>
                         <h2>BAYESIAN MULTI-SENSOR FUSION: P(HUMAN)</h2>
                     </div>
-                    <span class="badge" id="fusion-threat-badge">SEARCH SECTOR CLEAR</span>
+                    <span class="badge badge-mode" id="fusion-threat-badge">SEARCH SECTOR CLEAR</span>
                 </div>
-                <div class="fusion-content">
-                    <div class="fusion-metric-group">
-                        <div class="fusion-gauge-wrapper">
-                            <div class="fusion-big-pct" id="fusion-pct-display">0%</div>
-                            <div class="fusion-sub-label">PRESENCE CONFIDENCE</div>
+                <div class="fusion-card-body">
+                    <div class="fusion-gauge-box">
+                        <div class="fusion-circular-meter">
+                            <div class="fusion-pct-number" id="fusion-pct-display">0%</div>
+                            <div class="fusion-pct-caption">P(HUMAN)</div>
                         </div>
-                        <div class="fusion-bars-wrapper">
-                            <div class="fusion-bar-row">
-                                <span class="bar-label">OPTICAL YOLO (35%)</span>
-                                <div class="progress-track"><div class="progress-fill fill-optical" id="bar-optical" style="width: 0%;"></div></div>
-                                <span class="bar-val" id="val-optical">0%</span>
+                    </div>
+                    <div class="fusion-bars-column">
+                        <div class="fusion-bar-item">
+                            <div class="bar-header">
+                                <span>OPTICAL YOLO (35%)</span>
+                                <span class="text-cyan font-mono" id="val-bar-opt">0%</span>
                             </div>
-                            <div class="fusion-bar-row">
-                                <span class="bar-label">LWIR THERMAL (35%)</span>
-                                <div class="progress-track"><div class="progress-fill fill-thermal" id="bar-thermal" style="width: 0%;"></div></div>
-                                <span class="bar-val" id="val-thermal">0%</span>
+                            <div class="progress-track"><div class="progress-fill fill-optical" id="bar-fill-opt" style="width: 0%;"></div></div>
+                        </div>
+                        <div class="fusion-bar-item">
+                            <div class="bar-header">
+                                <span>LWIR THERMAL (35%)</span>
+                                <span class="text-thermal font-mono" id="val-bar-therm">0%</span>
                             </div>
-                            <div class="fusion-bar-row">
-                                <span class="bar-label">MEMS ACOUSTIC (20%)</span>
-                                <div class="progress-track"><div class="progress-fill fill-acoustic" id="bar-acoustic" style="width: 0%;"></div></div>
-                                <span class="bar-val" id="val-acoustic">0%</span>
+                            <div class="progress-track"><div class="progress-fill fill-thermal" id="bar-fill-therm" style="width: 0%;"></div></div>
+                        </div>
+                        <div class="fusion-bar-item">
+                            <div class="bar-header">
+                                <span>MEMS ACOUSTIC (20%)</span>
+                                <span class="text-green font-mono" id="val-bar-ac">0%</span>
                             </div>
-                            <div class="fusion-bar-row">
-                                <span class="bar-label">RF / BEACON (10%)</span>
-                                <div class="progress-track"><div class="progress-fill fill-rf" id="bar-rf" style="width: 0%;"></div></div>
-                                <span class="bar-val" id="val-rf">0%</span>
+                            <div class="progress-track"><div class="progress-fill fill-acoustic" id="bar-fill-ac" style="width: 0%;"></div></div>
+                        </div>
+                        <div class="fusion-bar-item">
+                            <div class="bar-header">
+                                <span>RF / BEACON (10%)</span>
+                                <span class="text-amber font-mono" id="val-bar-rf">0%</span>
                             </div>
+                            <div class="progress-track"><div class="progress-fill fill-rf" id="bar-fill-rf" style="width: 0%;"></div></div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 2. Subsystem Telemetry Cards Grid -->
-            <div class="subsystems-grid">
-                <!-- LWIR Thermal Card -->
-                <div class="panel subsystem-card thermal-card">
-                    <div class="subsystem-header">
-                        <span class="card-icon">♨</span>
-                        <h3>LWIR THERMAL</h3>
-                        <span class="card-status-badge" id="thermal-card-status">NORMAL</span>
-                    </div>
-                    <div class="subsystem-body">
-                        <div class="data-row">
-                            <span class="d-label">SPOT MAX TEMP:</span>
-                            <span class="d-value text-red" id="card-max-temp">0.0°C</span>
-                        </div>
-                        <div class="data-row">
-                            <span class="d-label">AMBIENT TEMP:</span>
-                            <span class="d-value" id="card-amb-temp">0.0°C</span>
-                        </div>
-                        <div class="data-row">
-                            <span class="d-label">HEAT ANOMALY:</span>
-                            <span class="d-value" id="card-anomaly-flag">NONE</span>
-                        </div>
-                        <div class="data-row">
-                            <span class="d-label">CONFIDENCE:</span>
-                            <span class="d-value text-cyan" id="card-thermal-conf">0%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- MEMS Microphone Array Card -->
-                <div class="panel subsystem-card acoustic-card">
-                    <div class="subsystem-header">
-                        <span class="card-icon">🕪</span>
-                        <h3>MEMS ACOUSTIC ARRAY</h3>
-                        <span class="card-status-badge" id="acoustic-card-status">LISTENING</span>
-                    </div>
-                    <div class="subsystem-body">
-                        <div class="data-row">
-                            <span class="d-label">SOUND LEVEL:</span>
-                            <span class="d-value text-amber" id="card-sound-db">42.0 dB</span>
-                        </div>
-                        <div class="data-row">
-                            <span class="d-label">CLASSIFICATION:</span>
-                            <span class="d-value text-truncate" id="card-sound-type">None (Ambient)</span>
-                        </div>
-                        <div class="data-row">
-                            <span class="d-label">TDOA BEARING:</span>
-                            <span class="d-value text-cyan" id="card-sound-bearing">090°</span>
-                        </div>
-                        <div class="data-row">
-                            <span class="d-label">CONFIDENCE:</span>
-                            <span class="d-value text-green" id="card-acoustic-conf">0%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- UAV Flight Telemetry Card -->
-                <div class="panel subsystem-card uav-card">
-                    <div class="subsystem-header">
-                        <span class="card-icon">▲</span>
-                        <h3>UAV TELEMETRY</h3>
-                        <span class="card-status-badge badge-mode" id="flight-mode-badge">SIMULATED</span>
-                    </div>
-                    <div class="subsystem-body">
-                        <div class="data-row">
-                            <span class="d-label">GPS COORDS:</span>
-                            <span class="d-value text-mono-small" id="uav-coords">34.01500°, 72.64600°</span>
-                        </div>
-                        <div class="data-row">
-                            <span class="d-label">ALTITUDE (AGL):</span>
-                            <span class="d-value text-cyan" id="uav-alt">15.0 m</span>
-                        </div>
-                        <div class="data-row">
-                            <span class="d-label">HEADING (YAW):</span>
-                            <span class="d-value text-amber" id="uav-heading">045°</span>
-                        </div>
-                        <div class="data-row">
-                            <span class="d-label">PITCH / ROLL:</span>
-                            <span class="d-value" id="uav-pitch-roll">0.0° / 0.0°</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Acoustic TDOA Radar Compass Card -->
-                <div class="panel subsystem-card radar-card">
-                    <div class="subsystem-header">
-                        <span class="card-icon">◎</span>
-                        <h3>ACOUSTIC TDOA RADAR</h3>
-                        <span class="card-status-badge" id="radar-bearing-label">BEARING: 090°</span>
-                    </div>
-                    <div class="radar-container">
-                        <div class="radar-dial" id="radar-dial">
-                            <div class="radar-crosshair-h"></div>
-                            <div class="radar-crosshair-v"></div>
-                            <div class="radar-ring inner"></div>
-                            <div class="radar-ring outer"></div>
-                            <div class="uav-center-drone">▲</div>
-                            <div class="tdoa-acoustic-beam" id="tdoa-beam"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3. Enhanced Survivor Target Logs Section -->
-            <div class="panel target-panel">
-                <div class="panel-header target-header">
+            <!-- UAV Flight Telemetry Bar -->
+            <div class="panel telemetry-bar-card">
+                <div class="panel-header">
                     <div class="panel-title-group">
-                        <span class="panel-icon">⚠</span>
-                        <h2>GEOREFERENCED MULTI-SENSOR SURVIVOR LOGS</h2>
+                        <span class="panel-icon text-cyan">▲</span>
+                        <h2>UAV FLIGHT TELEMETRY (MAVLINK BRIDGE)</h2>
                     </div>
-                    <div class="table-actions">
-                        <button class="btn btn-outline" id="audio-toggle-btn" onclick="toggleAudioAlert()">ALERT SOUND: ON</button>
-                        <button class="btn btn-danger" onclick="clearDetectionLogs()">CLEAR LOGS</button>
+                    <span class="badge badge-mode" id="flight-mode-badge">MODE: SIMULATED</span>
+                </div>
+                <div class="telemetry-bar-grid">
+                    <div class="telem-item">
+                        <span class="t-label">UAV LATITUDE</span>
+                        <div class="t-val font-mono" id="uav-lat">34.0150000°</div>
+                    </div>
+                    <div class="telem-item">
+                        <span class="t-label">UAV LONGITUDE</span>
+                        <div class="t-val font-mono" id="uav-lon">72.6460000°</div>
+                    </div>
+                    <div class="telem-item highlight-cyan">
+                        <span class="t-label">ALTITUDE (AGL)</span>
+                        <div class="t-val font-mono text-cyan" id="uav-alt">15.0 <span class="t-unit">m</span></div>
+                    </div>
+                    <div class="telem-item highlight-amber">
+                        <span class="t-label">COMPASS YAW</span>
+                        <div class="t-val font-mono text-amber" id="uav-heading">045°</div>
+                    </div>
+                    <div class="telem-item">
+                        <span class="t-label">GROUND SPEED</span>
+                        <div class="t-val font-mono" id="uav-speed">0.0 <span class="t-unit">m/s</span></div>
+                    </div>
+                    <div class="telem-item">
+                        <span class="t-label">PITCH / ROLL</span>
+                        <div class="t-val font-mono" id="uav-pitch-roll">0.0° / 0.0°</div>
+                    </div>
+                    <div class="telem-item">
+                        <span class="t-label">GPS LOCK</span>
+                        <div class="t-val font-mono text-green" id="uav-sats">14 SATS</div>
                     </div>
                 </div>
+            </div>
+        </section>
 
-                <div class="target-table-wrapper">
-                    <table class="target-table">
-                        <thead>
-                            <tr>
-                                <th>TARGET #</th>
-                                <th>TIME</th>
-                                <th>TARGET GPS (WGS-84)</th>
-                                <th>RGB CONF</th>
-                                <th>THERMAL</th>
-                                <th>ACOUSTIC</th>
-                                <th>FUSION P(H)</th>
-                                <th>OFFSET</th>
-                            </tr>
-                        </thead>
-                        <tbody id="target-table-body">
-                            <tr>
-                                <td colspan="8" class="no-data-cell">No human targets detected in search sector.</td>
-                            </tr>
-                        </tbody>
-                    </table>
+        <!-- ================================================================= -->
+        <!-- SECTION 4: Interactive Survivor Target Log & Map Mockup           -->
+        <!-- ================================================================= -->
+        <section class="panel logs-section">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <span class="panel-icon text-red">⚠</span>
+                    <h2>GEOREFERENCED MULTI-SENSOR SURVIVOR LOGS & MISSION WAYPOINTS</h2>
                 </div>
+                <div class="table-actions">
+                    <button class="btn btn-outline" id="audio-toggle-btn" onclick="toggleAudioAlert()">ALERT SOUND: ON</button>
+                    <a href="/api/export_logs" class="btn btn-export" download="SAR_Mission_Logs.csv">EXPORT CSV</a>
+                    <button class="btn btn-danger" onclick="clearDetectionLogs()">CLEAR LOGS</button>
+                </div>
+            </div>
+
+            <div class="target-table-wrapper">
+                <table class="target-table">
+                    <thead>
+                        <tr>
+                            <th>TARGET #</th>
+                            <th>TIME</th>
+                            <th>TARGET GPS (WGS-84)</th>
+                            <th>RGB CONF</th>
+                            <th>THERMAL (Tmax)</th>
+                            <th>ACOUSTIC SIG</th>
+                            <th>FUSION P(H)</th>
+                            <th>GROUND DIST</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody id="target-table-body">
+                        <tr>
+                            <td colspan="9" class="no-data-cell">No human targets detected in search sector. Standing by...</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
     </main>
 
-    <!-- Footer System Status Bar -->
+    <!-- Tactical Footer -->
     <footer class="system-footer">
         <div class="footer-left">
-            <span>OFFLINE TACTICAL ENVIRONMENT | MULTI-SENSOR AUTONOMOUS SAR MISSION</span>
+            <span>AERO-RESCUE TACTICAL COMMAND | AUTONOMOUS MULTI-SENSOR UAV SEARCH & RESCUE</span>
         </div>
         <div class="footer-right">
-            <span>UDP: 127.0.0.1:14550 | PYMAVLINK ACTIVE | 4-MIC TDOA ARRAY | LWIR THERMAL</span>
+            <span>UDP: 127.0.0.1:14550 | 4 SENSOR CHANNELS ACTIVE | ENCRYPTED LINK</span>
         </div>
     </footer>
 
-    <!-- Frontend Interactive Dashboard Script -->
+    <!-- Interactive Dashboard Script -->
     <script>
         let audioAlertEnabled = true;
         let lastTargetCount = 0;
         let audioCtx = null;
+        const pinnedWaypoints = new Set();
 
         // Web Audio Synthesizer for Offline Tactical Alerts
         function playTargetAlertSound() {
@@ -371,169 +484,247 @@
             }, 1500);
         }
 
+        async function markWaypoint(targetId) {
+            try {
+                const res = await fetch('/api/mark_waypoint', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ id: targetId })
+                });
+                pinnedWaypoints.add(targetId);
+                updateDashboard();
+            } catch (e) {
+                console.error("Waypoint error:", e);
+            }
+        }
+
         async function clearDetectionLogs() {
             try {
                 await fetch('/api/clear_logs', { method: 'POST' });
+                pinnedWaypoints.clear();
                 updateDashboard();
             } catch (err) {
                 console.error("Failed to clear logs:", err);
             }
         }
 
-        // Main 500ms Real-time Multi-Sensor Telemetry Polling Loop
+        // Real-time Multi-Sensor Telemetry Polling Loop (every 400ms)
         async function updateDashboard() {
             try {
                 const res = await fetch('/api/data');
                 if (!res.ok) throw new Error("Network response error");
                 const data = await res.json();
 
-                // 1. System Status Badges
-                const sys = data.system;
-                document.getElementById('fps-val').innerText = sys.fps.toFixed(1);
+                // 1. Header Mission & Status Chips
+                const mis = data.mission || {};
+                const sys = data.system || {};
+                document.getElementById('fps-val').innerText = (sys.fps || 30.0).toFixed(1);
+                document.getElementById('mission-timer').innerText = mis.mission_time || "00:00:00";
+                
+                const battPct = mis.battery_pct || 88;
+                const battV = mis.battery_volts || 22.2;
+                document.getElementById('battery-text').innerText = `BATTERY: ${battPct}% ${battV}V`;
 
-                // MAVLink Status
+                const armChip = document.getElementById('arm-status-chip');
+                const armText = document.getElementById('arm-status-text');
+                if (mis.armed) {
+                    armChip.className = "status-chip chip-online";
+                    armText.innerText = "SYSTEM: ARMED";
+                } else {
+                    armChip.className = "status-chip chip-warning";
+                    armText.innerText = "SYSTEM: DISARMED";
+                }
+
                 const mavChip = document.getElementById('mav-status-chip');
+                const mavDot = document.getElementById('mav-dot');
                 const mavText = document.getElementById('mav-status-text');
                 if (sys.mavlink_connected) {
                     mavChip.className = "status-chip chip-online";
-                    mavText.innerText = "MAVLINK: ONLINE";
+                    mavText.innerText = "COMMS: MAVLINK OK";
                 } else {
                     mavChip.className = "status-chip chip-warning";
-                    mavText.innerText = "MAVLINK: SIMULATED";
+                    mavText.innerText = "COMMS: SIMULATED";
                 }
 
-                // Camera Status
-                const camChip = document.getElementById('cam-status-chip');
-                const camText = document.getElementById('cam-status-text');
-                if (sys.camera_connected) {
-                    camChip.className = "status-chip chip-online";
-                    camText.innerText = "CAM: CONNECTED";
+                // 2. Modality 1: Optical YOLOv8
+                const curDets = data.current_detections || [];
+                const activeBadge = document.getElementById('active-target-badge');
+                document.getElementById('opt-targets-count').innerText = curDets.length;
+                
+                let maxOptConf = 0;
+                if (curDets.length > 0) {
+                    maxOptConf = Math.round((curDets[0].rgb_conf || curDets[0].confidence || 0) * 100);
+                    activeBadge.className = "badge badge-alert";
+                    activeBadge.innerText = `${curDets.length} TARGET${curDets.length > 1 ? 'S' : ''} ACQUIRED`;
+                    const cp = curDets[0].center_pixel || [320, 240];
+                    document.getElementById('opt-centroid').innerText = `(${Math.round(cp[0])}, ${Math.round(cp[1])})`;
+                    document.getElementById('optical-status-pill').className = "status-pill pill-red";
+                    document.getElementById('optical-status-pill').innerText = "TARGET LOCKED";
                 } else {
-                    camChip.className = "status-chip chip-warning";
-                    camText.innerText = "CAM: SEARCHING";
+                    activeBadge.className = "badge badge-warning";
+                    activeBadge.innerText = `0 TARGETS`;
+                    document.getElementById('opt-centroid').innerText = "(320, 240)";
+                    document.getElementById('optical-status-pill').className = "status-pill pill-cyan";
+                    document.getElementById('optical-status-pill').innerText = "SEARCHING";
                 }
+                document.getElementById('opt-conf-val').innerText = maxOptConf + "%";
+                document.getElementById('opt-conf-bar').style.width = maxOptConf + "%";
 
-                // 2. LWIR Thermal Sensor Telemetry
-                const th = data.thermal;
-                document.getElementById('card-max-temp').innerText = th.max_temp_c.toFixed(1) + "°C";
-                document.getElementById('card-amb-temp').innerText = th.ambient_temp_c.toFixed(1) + "°C";
-                document.getElementById('thermal-alert-badge').innerText = `AMB: ${th.ambient_temp_c.toFixed(1)}°C`;
-                document.getElementById('hotspot-badge').innerText = `MAX: ${th.max_temp_c.toFixed(1)}°C`;
-                document.getElementById('card-thermal-conf').innerText = Math.round(th.thermal_confidence * 100) + "%";
+                // 3. Modality 2: LWIR Thermal
+                const th = data.thermal || {};
+                document.getElementById('therm-max-temp').innerText = (th.max_temp_c || 22.5).toFixed(1) + "°C";
+                document.getElementById('therm-amb-temp').innerText = (th.ambient_temp_c || 22.0).toFixed(1) + "°C";
+                document.getElementById('thermal-amb-badge').innerText = `AMB: ${(th.ambient_temp_c || 22.0).toFixed(1)}°C`;
+                document.getElementById('thermal-spot-badge').innerText = `MAX: ${(th.max_temp_c || 22.5).toFixed(1)}°C`;
+                
+                const deltaT = th.delta_temp_c || (th.max_temp_c - th.ambient_temp_c);
+                document.getElementById('therm-delta-temp').innerText = `+${deltaT.toFixed(1)}°C`;
+                document.getElementById('delta-t-display').innerText = `+${deltaT.toFixed(1)}°C`;
 
-                const thermalBadge = document.getElementById('thermal-card-status');
-                const cardAnomaly = document.getElementById('card-anomaly-flag');
+                const thermPill = document.getElementById('thermal-status-pill');
+                const thermText = document.getElementById('therm-anomaly-text');
+                const thermConfPct = Math.round((th.thermal_confidence || 0) * 100);
+                document.getElementById('therm-conf-bar').style.width = thermConfPct + "%";
+
                 if (th.thermal_anomaly_flag) {
-                    thermalBadge.className = "card-status-badge badge-alert";
-                    thermalBadge.innerText = "HOTSPOT DETECTED";
-                    cardAnomaly.innerHTML = '<span class="text-red font-bold">HOTSPOT DETECTED</span>';
+                    thermPill.className = "status-pill pill-red";
+                    thermPill.innerText = "HOTSPOT DETECTED";
+                    thermText.innerHTML = '<span class="text-red font-bold">HEAT ANOMALY DETECTED</span>';
                 } else {
-                    thermalBadge.className = "card-status-badge";
-                    thermalBadge.innerText = "SCANNING";
-                    cardAnomaly.innerText = "NOMINAL";
+                    thermPill.className = "status-pill pill-thermal";
+                    thermPill.innerText = "NORMAL SCAN";
+                    thermText.innerText = "NORMAL";
                 }
 
-                // 3. MEMS Microphone Array Telemetry
-                const ac = data.acoustic;
-                document.getElementById('card-sound-db').innerText = ac.decibel_level_db.toFixed(1) + " dB";
-                document.getElementById('card-sound-type').innerText = ac.detected_sound_type;
-                document.getElementById('card-sound-bearing').innerText = String(Math.round(ac.sound_direction_deg)).padStart(3, '0') + "°";
-                document.getElementById('card-acoustic-conf').innerText = Math.round(ac.acoustic_confidence * 100) + "%";
-                document.getElementById('radar-bearing-label').innerText = `BEARING: ${Math.round(ac.sound_direction_deg)}°`;
+                // 4. Modality 3: MEMS Acoustic Array
+                const ac = data.acoustic || {};
+                document.getElementById('ac-sound-db').innerText = (ac.decibel_level_db || 42.0).toFixed(1) + " dB";
+                document.getElementById('ac-sound-class').innerText = ac.detected_sound_type || "None (Ambient)";
+                document.getElementById('ac-bearing-val').innerText = String(Math.round(ac.sound_direction_deg || 90)).padStart(3, '0') + "°";
+                
+                // Rotate TDOA radar beam
+                const beam = document.getElementById('tdoa-radar-beam');
+                beam.style.transform = `rotate(${ac.sound_direction_deg || 0}deg)`;
 
-                // Rotate Acoustic TDOA Beam on Radar Dial
-                const beam = document.getElementById('tdoa-beam');
-                beam.style.transform = `rotate(${ac.sound_direction_deg}deg)`;
+                // Update animated spectrum equalizer bars
+                const specBars = ac.spectrum_bars || [15, 25, 35, 50, 30, 20, 15, 10];
+                const specContainer = document.getElementById('spectrum-bars-container');
+                specContainer.innerHTML = specBars.map(h => `<div class="spectrum-bar" style="height: ${h}%;"></div>`).join('');
 
-                // 4. Bayesian Sensor Fusion Probability: P(H)
-                const fus = data.fusion;
-                const fusionPct = fus.fusion_percentage;
+                const acPill = document.getElementById('acoustic-status-pill');
+                if (ac.detected_sound_type && !ac.detected_sound_type.includes("None")) {
+                    acPill.className = "status-pill pill-red";
+                    acPill.innerText = "SOUND EVENT";
+                } else {
+                    acPill.className = "status-pill pill-green";
+                    acPill.innerText = "LISTENING";
+                }
+
+                // 5. Modality 4: RF / Wireless Sniffer
+                const rf = data.rf || {};
+                document.getElementById('rf-rssi-val').innerText = (rf.rssi_dbm || -85.0).toFixed(1) + " dBm";
+                document.getElementById('rf-devices-count').innerText = `${rf.devices_detected || 0} Device(s)`;
+                document.getElementById('rf-beacon-tag').innerText = rf.beacon_tag || "No Devices in Range";
+                const rfConfPct = Math.round((rf.rf_confidence || 0) * 100);
+                document.getElementById('rf-conf-bar').style.width = rfConfPct + "%";
+
+                const rfPill = document.getElementById('rf-status-pill');
+                if (rf.devices_detected > 0) {
+                    rfPill.className = "status-pill pill-red";
+                    rfPill.innerText = "PROBE CAPTURED";
+                } else {
+                    rfPill.className = "status-pill pill-amber";
+                    rfPill.innerText = "SCANNING";
+                }
+
+                // 6. Bayesian Sensor Fusion Hub
+                const fus = data.fusion || {};
+                const fusionPct = fus.fusion_percentage || 0;
                 const fusionDisplay = document.getElementById('fusion-pct-display');
                 fusionDisplay.innerText = fusionPct + "%";
 
                 const threatBadge = document.getElementById('fusion-threat-badge');
-                threatBadge.innerText = fus.threat_level;
+                threatBadge.innerText = fus.threat_level || "SEARCH SECTOR CLEAR";
+
                 if (fusionPct >= 75) {
                     threatBadge.className = "badge badge-alert";
-                    fusionDisplay.className = "fusion-big-pct text-red";
+                    fusionDisplay.className = "fusion-pct-number text-red";
                 } else if (fusionPct >= 40) {
                     threatBadge.className = "badge badge-warning";
-                    fusionDisplay.className = "fusion-big-pct text-amber";
+                    fusionDisplay.className = "fusion-pct-number text-amber";
                 } else {
                     threatBadge.className = "badge badge-mode";
-                    fusionDisplay.className = "fusion-big-pct text-green";
+                    fusionDisplay.className = "fusion-pct-number text-cyan";
                 }
 
-                // Update individual sensor contribution progress bars
-                const contribs = fus.contributions || {};
-                const vPct = Math.round((contribs.visual || 0) * 100);
-                const tPct = Math.round((contribs.thermal || 0) * 100);
-                const aPct = Math.round((contribs.acoustic || 0) * 100);
-                const rPct = Math.round((contribs.rf || 0) * 100);
+                // Breakdown contribution bars
+                const c = fus.contributions || {};
+                const vBar = Math.round((c.visual || 0) * 100);
+                const tBar = Math.round((c.thermal || 0) * 100);
+                const aBar = Math.round((c.acoustic || 0) * 100);
+                const rBar = Math.round((c.rf || 0) * 100);
 
-                document.getElementById('bar-optical').style.width = vPct + "%";
-                document.getElementById('val-optical').innerText = vPct + "%";
+                document.getElementById('val-bar-opt').innerText = vBar + "%";
+                document.getElementById('bar-fill-opt').style.width = vBar + "%";
 
-                document.getElementById('bar-thermal').style.width = tPct + "%";
-                document.getElementById('val-thermal').innerText = tPct + "%";
+                document.getElementById('val-bar-therm').innerText = tBar + "%";
+                document.getElementById('bar-fill-therm').style.width = tBar + "%";
 
-                document.getElementById('bar-acoustic').style.width = aPct + "%";
-                document.getElementById('val-acoustic').innerText = aPct + "%";
+                document.getElementById('val-bar-ac').innerText = aBar + "%";
+                document.getElementById('bar-fill-ac').style.width = aBar + "%";
 
-                document.getElementById('bar-rf').style.width = rPct + "%";
-                document.getElementById('val-rf').innerText = rPct + "%";
+                document.getElementById('val-bar-rf').innerText = rBar + "%";
+                document.getElementById('bar-fill-rf').style.width = rBar + "%";
 
-                // 5. UAV Telemetry
-                const t = data.telemetry;
-                document.getElementById('uav-coords').innerText = `${t.lat.toFixed(5)}°, ${t.lon.toFixed(5)}°`;
-                document.getElementById('uav-alt').innerText = t.alt_rel_m.toFixed(1) + " m";
-                document.getElementById('uav-heading').innerText = String(Math.round(t.heading_deg)).padStart(3, '0') + "°";
-                document.getElementById('uav-pitch-roll').innerText = `${t.pitch_deg.toFixed(1)}° / ${t.roll_deg.toFixed(1)}°`;
-                document.getElementById('flight-mode-badge').innerText = t.flight_mode || "SIMULATED";
+                // 7. UAV Telemetry Bar
+                const t = data.telemetry || {};
+                document.getElementById('uav-lat').innerText = (t.lat || 34.015).toFixed(7) + "°";
+                document.getElementById('uav-lon').innerText = (t.lon || 72.646).toFixed(7) + "°";
+                document.getElementById('uav-alt').innerHTML = (t.alt_rel_m || 15.0).toFixed(1) + ' <span class="t-unit">m</span>';
+                document.getElementById('uav-heading').innerText = String(Math.round(t.heading_deg || 45)).padStart(3, '0') + "°";
+                
+                const speed = Math.sqrt((t.vx || 0)**2 + (t.vy || 0)**2);
+                document.getElementById('uav-speed').innerHTML = speed.toFixed(1) + ' <span class="t-unit">m/s</span>';
+                document.getElementById('uav-pitch-roll').innerText = `${(t.pitch_deg || 0).toFixed(1)}° / ${(t.roll_deg || 0).toFixed(1)}°`;
+                document.getElementById('uav-sats').innerText = `${t.satellites_visible || 14} SATS`;
+                document.getElementById('flight-mode-badge').innerText = `MODE: ${t.flight_mode || "SIMULATED"}`;
 
-                // 6. Active Targets & Survivor Logs Table
-                const currentDets = data.current_detections || [];
-                const activeBadge = document.getElementById('active-target-badge');
-                if (currentDets.length > 0) {
-                    activeBadge.className = "badge badge-alert";
-                    activeBadge.innerText = `${currentDets.length} SURVIVOR${currentDets.length > 1 ? 'S' : ''} DETECTED`;
-                } else {
-                    activeBadge.className = "badge badge-warning";
-                    activeBadge.innerText = `0 TARGETS DETECTED`;
-                }
-
-                // Trigger sound on new detection count
-                if (sys.total_targets_detected > lastTargetCount) {
+                // Check for new targets to trigger sound
+                if (mis.total_targets_detected > lastTargetCount) {
                     playTargetAlertSound();
-                    lastTargetCount = sys.total_targets_detected;
+                    lastTargetCount = mis.total_targets_detected;
                 }
 
-                // Populate Multi-Sensor Detection Log Table
+                // 8. Survivor Target Logs Table
                 const history = data.target_history || [];
                 const tbody = document.getElementById('target-table-body');
                 if (history.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="8" class="no-data-cell">No human targets detected in search sector.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="9" class="no-data-cell">No human targets detected in search sector. Standing by...</td></tr>';
                 } else {
                     let rowsHtml = '';
                     history.forEach(item => {
                         const rgbPct = Math.round((item.rgb_conf || item.confidence || 0) * 100);
-                        const thPct = Math.round((item.thermal_conf || 0) * 100);
                         const fusPct = Math.round((item.fusion_prob || 0) * 100);
-                        const soundTag = item.acoustic_sound || "Detected";
                         const tempStr = item.thermal_temp_c ? `${item.thermal_temp_c.toFixed(1)}°C` : '-';
+                        const soundTag = item.acoustic_sound || "Ambient";
                         
                         const fusClass = fusPct >= 75 ? 'conf-high' : (fusPct >= 45 ? 'conf-mid' : 'conf-low');
+                        const isPinned = pinnedWaypoints.has(item.id);
+                        const actionBtn = isPinned 
+                            ? `<span class="waypoint-pinned">📍 PINNED</span>`
+                            : `<button class="btn btn-waypoint" onclick="markWaypoint(${item.id})">MARK WAYPOINT</button>`;
 
                         rowsHtml += `
-                            <tr>
+                            <tr class="${fusPct >= 75 ? 'row-alert' : ''}">
                                 <td><span class="target-id-badge">SURVIVOR #${item.id}</span></td>
-                                <td>${item.timestamp}</td>
-                                <td class="geo-coord"><span class="gps-pin-icon">📍</span>${item.target_lat.toFixed(6)}°, ${item.target_lon.toFixed(6)}°</td>
+                                <td class="font-mono">${item.timestamp}</td>
+                                <td class="geo-coord font-mono"><span class="gps-pin-icon">📍</span>${item.target_lat.toFixed(6)}°, ${item.target_lon.toFixed(6)}°</td>
                                 <td><span class="conf-badge conf-optical">${rgbPct}%</span></td>
-                                <td><span class="conf-badge conf-thermal">${thPct}% (${tempStr})</span></td>
+                                <td><span class="conf-badge conf-thermal">${tempStr}</span></td>
                                 <td><span class="sound-tag">${soundTag}</span></td>
                                 <td><span class="conf-badge ${fusClass}">${fusPct}%</span></td>
-                                <td>${item.distance_m ? item.distance_m.toFixed(1) + ' m' : '-'}</td>
+                                <td class="font-mono">${item.distance_m ? item.distance_m.toFixed(1) + ' m' : '-'}</td>
+                                <td>${actionBtn}</td>
                             </tr>
                         `;
                     });
@@ -541,18 +732,18 @@
                 }
 
             } catch (err) {
-                // Background polling continuity
+                // Background quiet polling
             }
         }
 
         // Live UTC Clock
         function updateClock() {
             const now = new Date();
-            document.getElementById('utc-clock').innerText = now.toTimeString().split(' ')[0];
+            document.getElementById('utc-clock').innerText = now.toTimeString().split(' ')[0] + " UTC";
         }
 
         setInterval(updateClock, 1000);
-        setInterval(updateDashboard, 500);
+        setInterval(updateDashboard, 400);
         updateClock();
         updateDashboard();
     </script>
