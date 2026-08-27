@@ -111,6 +111,58 @@ class TestMAVLinkBridge(unittest.TestCase):
         self.assertFalse(data["connected"])
 
 
+class TestSensorSubsystems(unittest.TestCase):
+    def setUp(self):
+        from sensor_bridge import ThermalSubsystem, AcousticSubsystem, SensorFusionEngine
+        self.thermal = ThermalSubsystem()
+        self.acoustic = AcousticSubsystem()
+        self.fusion = SensorFusionEngine()
+
+    def test_thermal_subsystem_nominal_and_hotspot(self):
+        """Thermal subsystem must trigger anomaly and elevate temperatures when targets are detected."""
+        # 1. No target (nominal baseline)
+        nominal_data = self.thermal.get_telemetry([])
+        self.assertFalse(nominal_data["thermal_anomaly_flag"])
+        self.assertLess(nominal_data["max_temp_c"], 30.0)
+        self.assertLess(nominal_data["thermal_confidence"], 0.20)
+
+        # 2. Human detected (hotspot)
+        hotspot_data = self.thermal.get_telemetry([{"center_pixel": [320, 240], "confidence": 0.85}])
+        self.assertTrue(hotspot_data["thermal_anomaly_flag"])
+        self.assertGreaterEqual(hotspot_data["max_temp_c"], 36.0)
+        self.assertGreater(hotspot_data["thermal_confidence"], 0.80)
+
+    def test_acoustic_subsystem_tdoa(self):
+        """Acoustic subsystem must calculate decibels and directional bearing."""
+        # 1. Ambient listening
+        amb_data = self.acoustic.get_telemetry([], uav_heading=90.0)
+        self.assertIn("decibel_level_db", amb_data)
+        self.assertIn("sound_direction_deg", amb_data)
+        self.assertEqual(amb_data["detected_sound_type"], "None (Ambient Noise)")
+
+        # 2. Active survivor acoustic signal
+        surv_data = self.acoustic.get_telemetry([{"center_pixel": [320, 240], "confidence": 0.90}], uav_heading=90.0)
+        self.assertGreater(surv_data["decibel_level_db"], 50.0)
+        self.assertGreater(surv_data["acoustic_confidence"], 0.60)
+
+    def test_sensor_fusion_weights(self):
+        """Sensor fusion must correctly weight optical (35%), thermal (35%), acoustic (20%), and RF (10%)."""
+        # Baseline / Search clear
+        nominal_th = {"thermal_confidence": 0.05}
+        nominal_ac = {"acoustic_confidence": 0.05}
+        fus_clear = self.fusion.calculate_fusion([], nominal_th, nominal_ac)
+        self.assertLess(fus_clear["fusion_probability"], 0.20)
+        self.assertEqual(fus_clear["threat_level"], "SEARCH SECTOR CLEAR")
+
+        # High confidence multi-sensor detection
+        high_det = [{"confidence": 0.90}]
+        high_th = {"thermal_confidence": 0.90}
+        high_ac = {"acoustic_confidence": 0.80}
+        fus_detected = self.fusion.calculate_fusion(high_det, high_th, high_ac)
+        self.assertGreaterEqual(fus_detected["fusion_probability"], 0.75)
+        self.assertEqual(fus_detected["threat_level"], "CONFIRMED SURVIVOR")
+
+
 if __name__ == "__main__":
-    print("[*] Running Autonomous Disaster Drone Test Suite...")
+    print("[*] Running Autonomous Disaster Drone Multi-Sensor Test Suite...")
     unittest.main()

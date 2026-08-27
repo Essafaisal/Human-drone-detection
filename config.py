@@ -76,6 +76,34 @@ EARTH_RADIUS_M = 6378137.0      # WGS-84 equatorial radius in meters
 MIN_VALID_ALTITUDE_M = 0.5      # Minimum relative altitude AGL to perform ray-casting
 
 # =============================================================================
+# LWIR Thermal Sensor Subsystem Configuration (Simulated / FLIR Lepton)
+# =============================================================================
+THERMAL_AMBIENT_BASE_C = 22.5      # Typical ambient terrain temperature in Celsius
+THERMAL_HUMAN_BODY_TEMP_C = 36.8   # Peak surface skin/clothing temperature in Celsius
+THERMAL_ANOMALY_THRESHOLD_C = 31.0 # Minimum temperature above ambient to trigger hotspot alarm
+THERMAL_COLORMAP = "INFERNO"       # Colormap for thermal visualization (INFERNO, JET, HOT)
+
+# =============================================================================
+# MEMS Microphone Array Subsystem Configuration (TDOA Acoustic Beamforming)
+# =============================================================================
+ACOUSTIC_NOISE_FLOOR_DB = 42.0     # Baseline environmental sound intensity in dB
+ACOUSTIC_PEAK_SURVIVOR_DB = 72.0   # Acoustic trigger threshold for survivor speech/shout
+ACOUSTIC_SOUND_TYPES = [
+    "Speech/Shouting",
+    "Tapping/Knocking",
+    "Whistle",
+    "Ambient Wind/Debris"
+]
+
+# =============================================================================
+# Multi-Sensor Fusion Weighting Configuration: P(H) = f(V, T, A, W)
+# =============================================================================
+FUSION_WEIGHT_VISUAL = 0.35        # Optical YOLOv8 Person Detection (35%)
+FUSION_WEIGHT_THERMAL = 0.35       # LWIR Thermal Hotspot Anomaly (35%)
+FUSION_WEIGHT_ACOUSTIC = 0.20      # MEMS Acoustic Array Signature (20%)
+FUSION_WEIGHT_RF = 0.10            # RF/Wireless Wi-Fi/BLE Beacon Signature (10%)
+
+# =============================================================================
 # Flask Web Server & Stream Configuration
 # =============================================================================
 SERVER_HOST = os.getenv("FLASK_HOST", "0.0.0.0")

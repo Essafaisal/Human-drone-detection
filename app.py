@@ -2,10 +2,10 @@
 =============================================================================
 Autonomous Multi-Sensor Drone for Human Detection in Disaster Response
 Module: app.py
-Description: Production Flask web server and real-time processing pipeline.
-             Manages threaded camera acquisition, YOLOv8 detection inference,
-             PyMAVLink telemetry synchronization, MJPEG video streaming,
-             and JSON telemetry REST API endpoints.
+Description: Production Flask web server and multi-sensor real-time processing pipeline.
+             Synchronizes optical YOLOv8 person detection, LWIR thermal heat signature
+             tracking, MEMS microphone array TDOA beamforming, MAVLink telemetry,
+             and multi-sensor Bayesian/weighted fusion probability estimation.
 =============================================================================
 """
 
@@ -15,6 +15,7 @@ import time
 import signal
 import logging
 import threading
+import webbrowser
 from typing import Generator, List, Dict, Any
 from flask import Flask, render_template, Response, jsonify, request
 import cv2
@@ -23,6 +24,7 @@ import numpy as np
 import config
 from mavlink_bridge import MAVLinkReceiver
 from detect_engine import HumanDetector
+from sensor_bridge import ThermalSubsystem, AcousticSubsystem, SensorFusionEngine
 
 # Configure logging
 logging.basicConfig(
@@ -43,9 +45,17 @@ class DroneSystemState:
     def __init__(self):
         self.mavlink = MAVLinkReceiver()
         self.detector = HumanDetector()
+        self.thermal_subsystem = ThermalSubsystem()
+        self.acoustic_subsystem = AcousticSubsystem()
+        self.fusion_engine = SensorFusionEngine()
         
         self.lock = threading.Lock()
         self.latest_frame_jpeg: bytes = b""
+        self.latest_thermal_jpeg: bytes = b""
+        self.latest_thermal_data: Dict[str, Any] = {}
+        self.latest_acoustic_data: Dict[str, Any] = {}
+        self.latest_fusion_data: Dict[str, Any] = {}
+        
         self.target_history: List[Dict[str, Any]] = []
         self.current_detections: List[Dict[str, Any]] = []
         
@@ -98,9 +108,10 @@ def generate_fallback_frame(status_msg: str = "SEARCHING FOR OPTICAL SENSOR...")
 def camera_capture_loop() -> None:
     """
     Dedicated background worker thread for camera acquisition, YOLOv8 inference,
-    georeferenced coordinate estimation, and JPEG frame encoding.
+    LWIR thermal rendering, MEMS acoustic simulation, multi-sensor fusion,
+    and georeferenced coordinate estimation.
     """
-    logger.info("Starting threaded camera capture & detection loop...")
+    logger.info("Starting multi-sensor threaded capture & inference loop...")
     cap = None
     fps_timer = time.time()
     frames_in_interval = 0
@@ -125,14 +136,25 @@ def camera_capture_loop() -> None:
                 logger.info("Camera successfully connected at %dx%d @ %d FPS",
                             config.FRAME_WIDTH, config.FRAME_HEIGHT, config.TARGET_FPS)
             else:
-                # Generate synthetic radar pattern while waiting for hardware camera
+                # Generate synthetic fallback radar pattern while waiting for hardware camera
                 fallback_frame = generate_fallback_frame()
                 telemetry = state.mavlink.get_telemetry()
                 annotated_frame, new_dets = state.detector.detect(fallback_frame, telemetry)
                 
+                thermal_data = state.thermal_subsystem.get_telemetry(new_dets)
+                acoustic_data = state.acoustic_subsystem.get_telemetry(new_dets, telemetry.get("heading_deg", 0.0))
+                fusion_data = state.fusion_engine.calculate_fusion(new_dets, thermal_data, acoustic_data)
+                thermal_frame = state.thermal_subsystem.render_thermal_frame(fallback_frame, thermal_data, new_dets)
+                
                 _, jpeg_bytes = cv2.imencode('.jpg', annotated_frame, [int(cv2.IMWRITE_JPEG_QUALITY), config.JPEG_QUALITY])
+                _, thermal_bytes = cv2.imencode('.jpg', thermal_frame, [int(cv2.IMWRITE_JPEG_QUALITY), config.JPEG_QUALITY])
+                
                 with state.lock:
                     state.latest_frame_jpeg = jpeg_bytes.tobytes()
+                    state.latest_thermal_jpeg = thermal_bytes.tobytes()
+                    state.latest_thermal_data = thermal_data
+                    state.latest_acoustic_data = acoustic_data
+                    state.latest_fusion_data = fusion_data
                 time.sleep(0.5)
                 continue
 
@@ -152,19 +174,51 @@ def camera_capture_loop() -> None:
         # Retrieve current UAV telemetry
         telemetry = state.mavlink.get_telemetry()
 
-        # Run detection and calculate target coordinates
+        # 1. Run YOLOv8 Optical Detection & Georeferencing
         annotated_frame, new_detections = state.detector.detect(frame, telemetry)
 
-        # Encode frame to JPEG
-        success, jpeg_buffer = cv2.imencode(
+        # 2. Extract LWIR Thermal Subsystem Telemetry & Frame
+        thermal_data = state.thermal_subsystem.get_telemetry(new_detections)
+        thermal_frame = state.thermal_subsystem.render_thermal_frame(frame, thermal_data, new_detections)
+
+        # 3. Extract MEMS Microphone Array Acoustic Telemetry
+        uav_heading = telemetry.get("heading_deg", config.DEFAULT_TELEMETRY["heading_deg"])
+        acoustic_data = state.acoustic_subsystem.get_telemetry(new_detections, uav_heading)
+
+        # 4. Multi-Sensor Fusion Calculation: P(H) = f(V, T, A, W)
+        fusion_data = state.fusion_engine.calculate_fusion(new_detections, thermal_data, acoustic_data)
+
+        # 5. Enrich Detections with Cross-Sensor Metrics
+        for det in new_detections:
+            det["rgb_conf"] = det.get("confidence", 0.0)
+            det["thermal_conf"] = thermal_data["thermal_confidence"]
+            det["thermal_temp_c"] = thermal_data["max_temp_c"]
+            det["acoustic_conf"] = acoustic_data["acoustic_confidence"]
+            det["acoustic_sound"] = acoustic_data["detected_sound_type"]
+            det["rf_conf"] = fusion_data["contributions"]["rf"]
+            det["fusion_prob"] = fusion_data["fusion_probability"]
+            det["fusion_percentage"] = fusion_data["fusion_percentage"]
+
+        # 6. Encode RGB and Thermal frames to JPEG
+        success_rgb, jpeg_rgb = cv2.imencode(
             '.jpg',
             annotated_frame,
             [int(cv2.IMWRITE_JPEG_QUALITY), config.JPEG_QUALITY]
         )
 
-        if success:
+        success_therm, jpeg_therm = cv2.imencode(
+            '.jpg',
+            thermal_frame,
+            [int(cv2.IMWRITE_JPEG_QUALITY), config.JPEG_QUALITY]
+        )
+
+        if success_rgb and success_therm:
             with state.lock:
-                state.latest_frame_jpeg = jpeg_buffer.tobytes()
+                state.latest_frame_jpeg = jpeg_rgb.tobytes()
+                state.latest_thermal_jpeg = jpeg_therm.tobytes()
+                state.latest_thermal_data = thermal_data
+                state.latest_acoustic_data = acoustic_data
+                state.latest_fusion_data = fusion_data
                 state.current_detections = new_detections
                 
                 # Append new detections to historical log (keeping latest MAX_TARGET_HISTORY)
@@ -187,7 +241,7 @@ def camera_capture_loop() -> None:
 
     if cap is not None and cap.isOpened():
         cap.release()
-    logger.info("Camera capture thread terminated.")
+    logger.info("Multi-sensor capture thread terminated.")
 
 
 # =============================================================================
@@ -196,12 +250,12 @@ def camera_capture_loop() -> None:
 
 @app.route("/")
 def index():
-    """Renders the main tactical HUD disaster monitoring dashboard."""
+    """Renders the main tactical multi-sensor disaster monitoring dashboard."""
     return render_template("index.html")
 
 
 def video_stream_generator() -> Generator[bytes, None, None]:
-    """Yields MJPEG multipart frame buffers to connected browser clients."""
+    """Yields MJPEG multipart frame buffers for primary RGB camera stream."""
     while state.is_running:
         with state.lock:
             frame_bytes = state.latest_frame_jpeg
@@ -209,16 +263,35 @@ def video_stream_generator() -> Generator[bytes, None, None]:
         if frame_bytes:
             yield (b'--frame\r\n'
                    b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
-        
-        # Stream frame delay (~30 FPS output)
+        time.sleep(1.0 / config.TARGET_FPS)
+
+
+def thermal_stream_generator() -> Generator[bytes, None, None]:
+    """Yields MJPEG multipart frame buffers for secondary LWIR thermal stream."""
+    while state.is_running:
+        with state.lock:
+            frame_bytes = state.latest_thermal_jpeg
+
+        if frame_bytes:
+            yield (b'--frame\r\n'
+                   b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
         time.sleep(1.0 / config.TARGET_FPS)
 
 
 @app.route("/video_feed")
 def video_feed():
-    """MJPEG streaming endpoint for HTML <img> element."""
+    """MJPEG streaming endpoint for live RGB optical camera feed."""
     return Response(
         video_stream_generator(),
+        mimetype="multipart/x-mixed-replace; boundary=frame"
+    )
+
+
+@app.route("/thermal_feed")
+def thermal_feed():
+    """MJPEG streaming endpoint for simulated LWIR thermal feed."""
+    return Response(
+        thermal_stream_generator(),
         mimetype="multipart/x-mixed-replace; boundary=frame"
     )
 
@@ -227,8 +300,9 @@ def video_feed():
 @app.route("/api/telemetry")
 def api_telemetry():
     """
-    Returns real-time UAV telemetry, active targets, historical detection log,
-    and system diagnostic metrics.
+    Returns unified real-time multi-sensor telemetry payload:
+    Optical YOLO detections, LWIR Thermal readings, MEMS Acoustic signatures,
+    Bayesian Fusion probability P(H), UAV flight metrics, and Survivor logs.
     """
     telemetry = state.mavlink.get_telemetry()
     with state.lock:
@@ -242,6 +316,28 @@ def api_telemetry():
                 "total_targets_detected": len(state.target_history)
             },
             "telemetry": telemetry,
+            "thermal": state.latest_thermal_data or {
+                "status": "Active (Simulated LWIR)",
+                "ambient_temp_c": config.THERMAL_AMBIENT_BASE_C,
+                "max_temp_c": config.THERMAL_AMBIENT_BASE_C + 2.0,
+                "thermal_confidence": 0.05,
+                "thermal_anomaly_flag": False,
+                "spot_pixel": [320, 240]
+            },
+            "acoustic": state.latest_acoustic_data or {
+                "status": "Listening (MEMS 4-Mic)",
+                "decibel_level_db": config.ACOUSTIC_NOISE_FLOOR_DB,
+                "detected_sound_type": "None (Ambient Noise)",
+                "sound_direction_deg": 90.0,
+                "acoustic_confidence": 0.05
+            },
+            "fusion": state.latest_fusion_data or {
+                "fusion_probability": 0.05,
+                "fusion_percentage": 5,
+                "threat_level": "SEARCH SECTOR CLEAR",
+                "threat_color": "green",
+                "contributions": {"visual": 0.0, "thermal": 0.05, "acoustic": 0.05, "rf": 0.05}
+            },
             "current_detections": state.current_detections,
             "target_history": state.target_history
         }
@@ -269,8 +365,15 @@ def handle_shutdown(signum, frame):
     sys.exit(0)
 
 
+def open_browser():
+    """Waits for Flask server to initialize and automatically opens default browser."""
+    url = f"http://127.0.0.1:{config.SERVER_PORT}"
+    logger.info("Opening dashboard in default web browser: %s", url)
+    webbrowser.open(url)
+
+
 def start_system():
-    """Initializes telemetry receiver, camera worker, and starts the Flask server."""
+    """Initializes telemetry receiver, multi-sensor worker, and starts the Flask server."""
     signal.signal(signal.SIGINT, handle_shutdown)
     signal.signal(signal.SIGTERM, handle_shutdown)
 
@@ -279,17 +382,21 @@ def start_system():
     # 1. Start MAVLink Telemetry Bridge
     state.mavlink.start()
 
-    # 2. Start Camera Capture & Inference Worker Thread
-    cam_thread = threading.Thread(target=camera_capture_loop, daemon=True, name="CameraWorker")
+    # 2. Start Multi-Sensor Capture & Inference Worker Thread
+    cam_thread = threading.Thread(target=camera_capture_loop, daemon=True, name="MultiSensorWorker")
     cam_thread.start()
 
     logger.info("==================================================================")
     logger.info(" Autonomous Multi-Sensor Drone for Human Detection in Disaster   ")
-    logger.info(" Flask Server running on: http://%s:%d", config.SERVER_HOST, config.SERVER_PORT)
+    logger.info(" Multi-Sensor Dashboard: http://%s:%d", config.SERVER_HOST, config.SERVER_PORT)
+    logger.info(" Subsystems: RGB (YOLOv8) | LWIR Thermal | MEMS Acoustic Array   ")
     logger.info(" MAVLink listening on: %s", config.MAVLINK_CONNECTION_STRING)
     logger.info("==================================================================")
 
-    # 3. Start Flask Web Server
+    # 3. Automatically open web dashboard in default browser after 1.5s
+    threading.Timer(1.5, open_browser).start()
+
+    # 4. Start Flask Web Server
     app.run(
         host=config.SERVER_HOST,
         port=config.SERVER_PORT,
