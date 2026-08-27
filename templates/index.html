@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autonomous Disaster Drone - Tactical HUD</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- Top Navigation Header -->
+    <header class="top-header">
+        <div class="header-left">
+            <div class="logo-badge">
+                <span class="radar-dot"></span>
+                <span class="logo-title">DISASTER RESPONSE DRONE</span>
+            </div>
+            <span class="system-subtitle">AUTONOMOUS HUMAN DETECTION & GEOREFERENCING SYSTEM</span>
+        </div>
+        <div class="header-right">
+            <div class="status-chip" id="mav-status-chip">
+                <span class="status-indicator-dot" id="mav-dot"></span>
+                <span id="mav-status-text">MAVLINK: OFFLINE</span>
+            </div>
+            <div class="status-chip" id="cam-status-chip">
+                <span class="status-indicator-dot" id="cam-dot"></span>
+                <span id="cam-status-text">CAM: SEARCHING</span>
+            </div>
+            <div class="status-chip fps-chip">
+                <span class="chip-label">FPS:</span>
+                <span class="chip-val" id="fps-val">0.0</span>
+            </div>
+            <div class="clock-chip" id="utc-clock">00:00:00</div>
+        </div>
+    </header>
+
+    <!-- Main Grid Dashboard -->
+    <main class="dashboard-grid">
+        <!-- Left Panel: Live Optical Stream & HUD -->
+        <section class="panel video-panel">
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <span class="panel-icon">⌖</span>
+                    <h2>LIVE OPTICAL STREAM</h2>
+                </div>
+                <div class="panel-meta">
+                    <span class="badge badge-accent">640x480</span>
+                    <span class="badge badge-warning" id="active-target-badge">0 TARGETS DETECTED</span>
+                </div>
+            </div>
+
+            <div class="video-container">
+                <img src="/video_feed" alt="Live Drone Camera Stream" class="video-stream" id="video-stream-img" onerror="handleStreamError(this)">
+                
+                <!-- HUD Corner Overlay Reticles -->
+                <div class="hud-reticle-corner top-left"></div>
+                <div class="hud-reticle-corner top-right"></div>
+                <div class="hud-reticle-corner bottom-left"></div>
+                <div class="hud-reticle-corner bottom-right"></div>
+            </div>
+
+            <div class="video-footer-bar">
+                <div class="feed-info-item">
+                    <span class="f-label">MODEL:</span>
+                    <span class="f-val">YOLOv8 Nano (Class 0: Person)</span>
+                </div>
+                <div class="feed-info-item">
+                    <span class="f-label">HFOV / VFOV:</span>
+                    <span class="f-val">62.2° / 48.8°</span>
+                </div>
+                <div class="feed-info-item">
+                    <span class="f-label">GIMBAL PITCH:</span>
+                    <span class="f-val">90.0° (Nadir)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel: Live UAV Telemetry & Georeferenced Target Logs -->
+        <section class="panel telemetry-panel">
+            <!-- Telemetry Cards Section -->
+            <div class="panel-header">
+                <div class="panel-title-group">
+                    <span class="panel-icon">▲</span>
+                    <h2>UAV FLIGHT TELEMETRY</h2>
+                </div>
+                <span class="badge badge-mode" id="flight-mode-badge">MODE: UNKNOWN</span>
+            </div>
+
+            <div class="telemetry-grid">
+                <div class="telemetry-card">
+                    <span class="t-label">LATITUDE (WGS-84)</span>
+                    <div class="t-value" id="uav-lat">0.0000000°</div>
+                </div>
+                <div class="telemetry-card">
+                    <span class="t-label">LONGITUDE (WGS-84)</span>
+                    <div class="t-value" id="uav-lon">0.0000000°</div>
+                </div>
+                <div class="telemetry-card highlight-cyan">
+                    <span class="t-label">ALTITUDE (AGL)</span>
+                    <div class="t-value" id="uav-alt">0.0 <span class="t-unit">m</span></div>
+                </div>
+                <div class="telemetry-card highlight-amber">
+                    <span class="t-label">HEADING (YAW)</span>
+                    <div class="t-value" id="uav-heading">000°</div>
+                </div>
+                <div class="telemetry-card">
+                    <span class="t-label">PITCH / ROLL</span>
+                    <div class="t-value" id="uav-pitch-roll">0.0° / 0.0°</div>
+                </div>
+                <div class="telemetry-card">
+                    <span class="t-label">SATELLITES / ARMED</span>
+                    <div class="t-value" id="uav-sat-armed">0 SAT / DISARMED</div>
+                </div>
+            </div>
+
+            <!-- Target Detection Log Section -->
+            <div class="panel-header target-header">
+                <div class="panel-title-group">
+                    <span class="panel-icon">⚠</span>
+                    <h2>GEOREFERENCED HUMAN TARGETS</h2>
+                </div>
+                <div class="table-actions">
+                    <button class="btn btn-outline" id="audio-toggle-btn" onclick="toggleAudioAlert()">ALERT SOUND: ON</button>
+                    <button class="btn btn-danger" onclick="clearDetectionLogs()">CLEAR LOGS</button>
+                </div>
+            </div>
+
+            <div class="target-table-wrapper">
+                <table class="target-table">
+                    <thead>
+                        <tr>
+                            <th>TARGET #</th>
+                            <th>TIME</th>
+                            <th>TARGET LATITUDE</th>
+                            <th>TARGET LONGITUDE</th>
+                            <th>CONFIDENCE</th>
+                            <th>OFFSET DIST</th>
+                        </tr>
+                    </thead>
+                    <tbody id="target-table-body">
+                        <tr>
+                            <td colspan="6" class="no-data-cell">No human targets detected in search sector.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer System Status Bar -->
+    <footer class="system-footer">
+        <div class="footer-left">
+            <span>OFFLINE TACTICAL ENVIRONMENT | AUTONOMOUS RESCUE MISSION</span>
+        </div>
+        <div class="footer-right">
+            <span>UDP: 127.0.0.1:14550 | PYMAVLINK BRIDGE ACTIVE</span>
+        </div>
+    </footer>
+
+    <!-- Frontend Interactive Script -->
+    <script>
+        let audioAlertEnabled = true;
+        let lastTargetCount = 0;
+        let audioCtx = null;
+
+        // Initialize Web Audio synthesizer for 100% offline audible alerts
+        function playTargetAlertSound() {
+            if (!audioAlertEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime); // High pitch A5
+                osc.frequency.exponentialRampToValueAtTime(1760, audioCtx.currentTime + 0.15); // Ramp to A6
+                
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.25);
+            } catch (e) {
+                console.warn("Audio alert error:", e);
+            }
+        }
+
+        function toggleAudioAlert() {
+            audioAlertEnabled = !audioAlertEnabled;
+            const btn = document.getElementById("audio-toggle-btn");
+            if (audioAlertEnabled) {
+                btn.innerText = "ALERT SOUND: ON";
+                btn.classList.remove("btn-muted");
+            } else {
+                btn.innerText = "ALERT SOUND: OFF";
+                btn.classList.add("btn-muted");
+            }
+        }
+
+        function handleStreamError(img) {
+            console.warn("Video stream connection interrupted. Retrying...");
+            setTimeout(() => {
+                img.src = "/video_feed?t=" + new Date().getTime();
+            }, 1500);
+        }
+
+        async function clearDetectionLogs() {
+            try {
+                await fetch('/api/clear_logs', { method: 'POST' });
+                updateDashboard();
+            } catch (err) {
+                console.error("Failed to clear logs:", err);
+            }
+        }
+
+        // Real-time Telemetry & Log Fetch Loop (every 500ms)
+        async function updateDashboard() {
+            try {
+                const res = await fetch('/api/data');
+                if (!res.ok) throw new Error("Network response error");
+                const data = await res.json();
+
+                // 1. System Status & Badges
+                const sys = data.system;
+                document.getElementById('fps-val').innerText = sys.fps.toFixed(1);
+
+                // MAVLink Status
+                const mavChip = document.getElementById('mav-status-chip');
+                const mavDot = document.getElementById('mav-dot');
+                const mavText = document.getElementById('mav-status-text');
+                if (sys.mavlink_connected) {
+                    mavChip.className = "status-chip chip-online";
+                    mavText.innerText = "MAVLINK: ONLINE";
+                } else {
+                    mavChip.className = "status-chip chip-warning";
+                    mavText.innerText = "MAVLINK: SIMULATED";
+                }
+
+                // Camera Status
+                const camChip = document.getElementById('cam-status-chip');
+                const camText = document.getElementById('cam-status-text');
+                if (sys.camera_connected) {
+                    camChip.className = "status-chip chip-online";
+                    camText.innerText = "CAM: CONNECTED";
+                } else {
+                    camChip.className = "status-chip chip-warning";
+                    camText.innerText = "CAM: SEARCHING";
+                }
+
+                // 2. Flight Telemetry
+                const t = data.telemetry;
+                document.getElementById('uav-lat').innerText = t.lat.toFixed(7) + "°";
+                document.getElementById('uav-lon').innerText = t.lon.toFixed(7) + "°";
+                document.getElementById('uav-alt').innerHTML = t.alt_rel_m.toFixed(1) + ' <span class="t-unit">m</span>';
+                document.getElementById('uav-heading').innerText = String(Math.round(t.heading_deg)).padStart(3, '0') + "°";
+                document.getElementById('uav-pitch-roll').innerText = `${t.pitch_deg.toFixed(1)}° / ${t.roll_deg.toFixed(1)}°`;
+                
+                const armedStr = t.armed ? "ARMED" : "DISARMED";
+                document.getElementById('uav-sat-armed').innerText = `${t.satellites_visible} SAT / ${armedStr}`;
+                
+                const modeBadge = document.getElementById('flight-mode-badge');
+                modeBadge.innerText = "MODE: " + (t.flight_mode || "SIMULATED");
+
+                // 3. Target Detection Counters & Logs
+                const currentDets = data.current_detections || [];
+                const activeBadge = document.getElementById('active-target-badge');
+                if (currentDets.length > 0) {
+                    activeBadge.className = "badge badge-alert";
+                    activeBadge.innerText = `${currentDets.length} SURVIVOR${currentDets.length > 1 ? 'S' : ''} DETECTED`;
+                } else {
+                    activeBadge.className = "badge badge-warning";
+                    activeBadge.innerText = `0 TARGETS DETECTED`;
+                }
+
+                // Check for new targets to trigger alert sound
+                if (sys.total_targets_detected > lastTargetCount) {
+                    playTargetAlertSound();
+                    lastTargetCount = sys.total_targets_detected;
+                }
+
+                // Populate Target History Table
+                const history = data.target_history || [];
+                const tbody = document.getElementById('target-table-body');
+                if (history.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="no-data-cell">No human targets detected in search sector.</td></tr>';
+                } else {
+                    let rowsHtml = '';
+                    history.forEach(item => {
+                        const confPct = Math.round(item.confidence * 100);
+                        const confClass = confPct >= 75 ? 'conf-high' : 'conf-mid';
+                        const pxStr = item.center_pixel ? `(${Math.round(item.center_pixel[0])}, ${Math.round(item.center_pixel[1])})` : '-';
+                        rowsHtml += `
+                            <tr>
+                                <td><span class="target-id-badge">SURVIVOR #${item.id}</span></td>
+                                <td>${item.timestamp}</td>
+                                <td class="geo-coord"><span class="gps-pin-icon">📍</span>${item.target_lat.toFixed(7)}°</td>
+                                <td class="geo-coord">${item.target_lon.toFixed(7)}°</td>
+                                <td><span class="conf-badge ${confClass}">${confPct}%</span></td>
+                                <td>${item.distance_m.toFixed(1)} m</td>
+                            </tr>
+                        `;
+                    });
+                    tbody.innerHTML = rowsHtml;
+                }
+
+            } catch (err) {
+                // Keep polling quietly if connection blips
+            }
+        }
+
+        // Live Clock
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('utc-clock').innerText = now.toTimeString().split(' ')[0];
+        }
+
+        setInterval(updateClock, 1000);
+        setInterval(updateDashboard, 500);
+        updateClock();
+        updateDashboard();
+    </script>
+</body>
+</html>

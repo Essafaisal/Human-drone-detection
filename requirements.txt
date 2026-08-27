@@ -1,0 +1,5 @@
+﻿ultralytics>=8.0.0
+pymavlink>=2.4.40
+opencv-python>=4.8.0
+flask>=2.3.0
+numpy>=1.24.0
